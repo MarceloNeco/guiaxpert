@@ -233,3 +233,13 @@ Camadas, da mais simples à mais integrada (cada parceiro passa pela regra zero)
 4. **Trazer a reserva de volta**: o que a pessoa comprar no parceiro volta para Reservas (e-mail de confirmação encaminhado, PDF/QR — já existe a leitura).
 **Camada 1 feita (1.6.20, 23/Nov/2026; dono escolheu começar por ela):** `js/parceiros.js` + Reservas › 🔎 Buscar e "Preços" nas sugestões do feriadão: Google Voos, Decolar (voo com IATA de cidade de casa e destino), Booking (com idades das crianças), Airbnb, GetYourGuide, Viator, Tripadvisor, Rome2Rio, Google Maps, ClickBus; "Comprou? Traga a confirmação" (E-mail / QR). Os sites bloqueiam robôs de teste (403): formatos conferidos pelo padrão público de cada um.
 Confirmar com o dono antes de cada camada: quais parceiros, quem faz o cadastro, se pode haver comissão, o que aparece para a pessoa.
+
+## Integração — guia@solverone.com.br pelo motor-intake (28/Nov/2026)
+Desenho do motor-intake: `MarceloNeco/motor-intake/docs/specs/02-guia.md`. Do lado do GuiaXpert:
+- **Feito (28/Nov, aplicado com o "pode aplicar" do dono):** `supabase/2026-11-28-intake-remetentes.sql` — `guiaxpert_conta_do_email(e-mail)` e
+  `guiaxpert_remetentes_da_conta(conta)`, só leitura, só `service_role`. Papéis: `dono` (tem viagem), `permanente` (`edita` em
+  `guiaxpert_membros`), `temporario` (`ve`). Regra do dono: os três mandam; o temporário só até o último dia da viagem (data de São
+  Paulo; viagem apagada também corta), calculado na hora em que o e-mail chega.
+- **Falta (depois que o motor criar a caixa `guiaxpert`):** o app lê a caixa como o OmniLifeONE (`intake_unread_count('guiaxpert', …)`
+  antes de ler, `intake_message_list`, download por `step=file`, `intake_mark_read` só depois de salvar), propõe "anexar à viagem X"
+  (temporário: a viagem dele) e a pessoa confirma; nada é anexado sozinho. Leem a caixa: dono e permanentes.

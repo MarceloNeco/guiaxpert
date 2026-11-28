@@ -1,4 +1,4 @@
--- GuiaXpert — 28/Nov/2026: quem pode mandar para guia@solverone.com.br (motor-intake). SÓ LEITURA.
+-- GuiaXpert — 28/Nov/2026 (APLICADO em 28/Nov/2026, migração guiaxpert_intake_remetentes): quem pode mandar para guia@solverone.com.br (motor-intake). SÓ LEITURA.
 -- Pedido do motor-intake (docs/specs/02-guia.md) e regra do dono (28/Nov/2026):
 --   * DONO da conta, CONVIDADO PERMANENTE e CONVIDADO TEMPORÁRIO podem mandar (passagem, voucher, ingresso…);
 --   * o TEMPORÁRIO só enquanto a viagem dele não passou: depois do último dia (a viagem vira "passada"/arquivada)
