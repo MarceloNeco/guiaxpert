@@ -85,9 +85,9 @@ grant execute on function public.sou_admin_equipe() to authenticated;
 grant execute on function public.chave_servico(text) to service_role;
 
 -- conta do dono no GuiaXpert como admin da equipe (para gerenciar as chaves pelo app)
-insert into public.equipe (user_id, papel)
-select id, 'admin' from auth.users where lower(email) = 'marceloneco@gmail.com'
-on conflict (user_id) do nothing;
+-- (rodou uma vez, em 01/Nov/2026. O e-mail saiu deste arquivo em 30/Dez/2026: o repositório é público.
+--  Em banco novo, troque OWNER_USER_ID pelo id da conta do dono, em Authentication → Users, e rode:)
+-- insert into public.equipe (user_id, papel) values ('OWNER_USER_ID', 'admin') on conflict (user_id) do nothing;
 
 -- (admin_salvar_chave e admin_apagar_chave chamam public._exigir_login_recente(15) logo depois de _exigir_admin)
 

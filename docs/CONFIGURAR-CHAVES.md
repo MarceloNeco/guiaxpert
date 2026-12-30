@@ -5,7 +5,7 @@ As chaves são cadastradas **pelo próprio GuiaXpert**, por quem é dono ou admi
 
 ## Jornada no app
 
-1. Entre no GuiaXpert com a sua conta (marceloneco@gmail.com já é admin).
+1. Entre no GuiaXpert com a sua conta (a conta do dono já é admin).
 2. ☰ → **Configurações** → cartão **🔐 Chaves do serviço** (só aparece para a equipe).
 3. Em cada serviço: **Cadastrar**. A janela mostra:
    1. o passo a passo do site do serviço, com o botão que abre a página certa;
