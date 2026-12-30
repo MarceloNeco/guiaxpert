@@ -106,7 +106,8 @@ insert into public.guiaxpert_membros (viagem_id, user_id, papel, dono) values
   (t.id('a-viagem'), t.b(), 'edita', t.a()),   -- Bia in Ana's trip
   (t.id('c-viagem'), t.b(), 've',    t.c()),   -- Bia in Caio's trip
   (t.id('b-viagem'), t.c(), 've',    t.b()),   -- Caio in Bia's trip
-  (t.id('c-viagem'), t.d(), 've',    t.c());   -- Davi in Caio's trip (control: must stay)
+  (t.id('c-viagem'), t.d(), 've',    t.c()),   -- Davi in Caio's trip (control: must stay)
+  (t.id('a-viagem'), t.d(), 'edita', t.a());   -- Davi edits Ana's trip (becomes "only sees" when Ana is anonymized)
 
 insert into public.guiaxpert_convites (id, viagem_id, dono, token_hash, papel, valido_ate, usos_max, email, codigo_hash) values
   (t.id('a-convite-email'), t.id('a-viagem'), t.a(), 'hash-a-email', 'edita', now() + interval '10 days', 1, 'bia@teste.example',  'hash-codigo-a'),

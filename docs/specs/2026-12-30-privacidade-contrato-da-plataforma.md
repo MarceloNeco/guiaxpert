@@ -28,7 +28,7 @@ leva dados embora em cascata; e o banco recusa comida e alergia fora do celular.
 | --- | --- | --- |
 | `guiaxpert_dados` (linhas da pessoa) | nomes, idades, viagens, roteiros, reservas cifradas | conteúdo trocado por `{"anonimizado": true}`, marcada como apagada, versão +1 (os outros aparelhos dela recebem o apagamento) |
 | `guiaxpert_dados` (roteiro, lugar ou favorito que ela pôs na viagem **de outra pessoa**) | nenhum: é conteúdo da viagem do outro | passa a ser do dono da viagem, com o mesmo conteúdo |
-| `guiaxpert_membros` | quem viaja com quem | saem as linhas em que ela é convidada e as das viagens dela |
+| `guiaxpert_membros` | quem viaja com quem | como convidada: ela sai. Como dona: os convidados dela passam a "só ver" (recebem o apagamento no celular e não escrevem mais) |
 | `guiaxpert_convites` | e-mail do convidado | convites dela, e convites endereçados ao e-mail dela: e-mail apagado e convite vencido; a linha fica |
 | `guiaxpert_viagem_segredo` | chave das reservas da viagem | sai a das viagens dela |
 | `digital_credenciais`, `digital_desafios`, `confirmacao_recente`, `cofre_segredo` | digital do aparelho, nome do aparelho, metade da chave do cofre | saem |
@@ -42,7 +42,7 @@ leva dados embora em cascata; e o banco recusa comida e alergia fora do celular.
 | --- | --- | --- | --- | --- |
 | P1 | o arquivo aplicado | consulto a lista de apps | `guiaxpert` está lá com `guiaxpert_anonimizar`, e a função existe | mudar a linha de outro app |
 | P2 | um dono com pessoas, viagens, roteiros e reservas | a plataforma anonimiza a conta | toda linha dele fica `{"anonimizado": true}`, apagada, com versão maior e hora nova do servidor | sobrar nome ou texto; mexer em linha de outro dono |
-| P3 | um dono com convidados e convites | ele é anonimizado | ninguém mais é membro das viagens dele; a chave das viagens sai; os convites ficam sem e-mail e vencidos | sobrar e-mail de convidado |
+| P3 | um dono com convidados e convites | ele é anonimizado | os convidados passam a "só ver": enxergam as linhas já apagadas (a viagem some do celular deles) e não conseguem escrever; a chave das viagens sai; os convites ficam sem e-mail e vencidos | sobrar e-mail de convidado; convidado regravar o conteúdo |
 | P4 | um convidado na viagem de outro | o convidado é anonimizado | ele sai da viagem; convite endereçado ao e-mail dele fica sem e-mail e vencido; o que ele pôs no roteiro passa a ser do dono da viagem; a reserva dele é anonimizada | mudar ou apagar os dados da viagem do dono |
 | P5 | uma conta com digital, cofre e acesso ao app | é anonimizada | digital, desafio, confirmação e segredo do cofre saem; o acesso ao `guiaxpert` vence | apagar contadores de uso; mexer no acesso a outro app |
 | P6 | uma conta com diagnósticos de voz | é anonimizada | as linhas ficam sem usuário e sem navegador | apagar a linha |
@@ -51,7 +51,7 @@ leva dados embora em cascata; e o banco recusa comida e alergia fora do celular.
 | P9 | outro app falha na mesma anonimização | a plataforma desfaz | os dados do GuiaXpert voltam inteiros (tudo ou nada) | ficar pela metade |
 | P10 | as 10 tabelas ligadas à conta | alguém tenta apagar uma conta com dados | o banco recusa; nenhuma ligação em cascata sobra | os dados sumirem junto |
 | P11 | a loja `pessoas` | chega uma linha com `restricoes` (em qualquer nível), ao criar ou ao mudar | o banco recusa; linha normal entra; linha antiga com o campo é limpa ao aplicar | bloquear as outras lojas |
-| P12 | o arquivo já aplicado | aplico de novo | sem erro e com o mesmo resultado; o verificador de permissões aprova o arquivo | — |
+| P12 | o arquivo já aplicado | aplico de novo | sem erro e com o mesmo resultado; o verificador de permissões aprova o arquivo. E se uma linha antiga tiver o campo escondido num nível de dentro, o arquivo para | ficar aplicado pela metade |
 | P13 | regras de quem vê o quê e funções do app | aplico o arquivo | as regras e as permissões das tabelas ficam iguais; criar, convidar, aceitar e sair continuam funcionando | mudar quem vê o quê |
 | P14 | 300 mil linhas, 2 mil contas, 30 mil membros e convites | anonimizo uma conta | termina em menos de 1 segundo | — |
 
@@ -70,15 +70,20 @@ pessoa logada não conseguem chamá-la.
 ## Decisões tomadas (dono delegou em 30/12/2026)
 1. Tabelas sem o prefixo `guiaxpert_` (`acessos_app`, `cofre_segredo`, `digital_*`, `confirmacao_recente`, `ia_uso`)
    entram, porque foram criadas pelos arquivos deste repositório.
-2. Membros saem de verdade: a tabela não tem "saiu", e o acesso precisa acabar. Nas outras, a linha fica sem o dado.
+2. Quem é anonimizado sai das viagens dos outros de verdade (a tabela não tem "saiu", e é o que o botão "Sair da
+   viagem" já faz). Os convidados de quem é anonimizado ficam, só para ver: assim o apagamento chega ao celular deles
+   e nenhum deles consegue regravar o conteúdo. Nas outras tabelas, a linha fica sem o dado.
 3. A trava vale só para a loja `pessoas`: nas outras, um guia de terceiros pode trazer um campo com esse nome.
-4. O arquivo `DESFAZER` volta as ligações para "cascata" e tira a trava e o registro. Não desfaz uma anonimização.
+4. O arquivo `DESFAZER` tira a função, o registro e a trava. Não desfaz uma anonimização e não volta as ligações
+   para "cascata" (a regra da plataforma proíbe).
 5. Roteiro, lugar ou favorito que um convidado pôs na viagem de outro não some quando o convidado é anonimizado:
    passa para o dono da viagem. É conteúdo da viagem, e a família não perde o roteiro. Reserva e pessoa são dele: somem.
 6. A função devolve um resumo só com contagens (linhas anonimizadas, entregues, membros, convites e outros), sem dado pessoal.
 
 ## Fora desta versão
 - Recusar gravação de conta já encerrada enquanto a sessão antiga vale (é da plataforma).
+- Cópia que já está no celular de um convidado e não chega por sincronização (ex.: nome de uma pessoa da família do
+  dono): precisa de mudança no app.
 - Itens M2, M13, M11, A5 e os baixos do recado de segurança.
 - O arquivo SQL de `guiaxpert_diag_voz`, que existe no banco e falta no repositório.
 - Achado ao ler o banco: a lista de lojas aceita `reservas` e `cofre`, mas não há arquivo no repositório que crie isso; e

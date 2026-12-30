@@ -129,8 +129,9 @@ select t.confere('P4', 'não pode: convites de outras pessoas para outros e-mail
       or (id = t.id('a-convite-link') and valido_ate > now()) $$);
 select t.confere('P4', 'não pode: sobrar a palavra marcada em linha da convidada', $$
   select count(*) = 0 from public.guiaxpert_dados where user_id = t.b() and dados::text like '%Segredo%' $$);
-select t.confere('P3', 'convidada que também era dona: quem estava na viagem dela sai, a chave da viagem sai, o convite dela vence', $$
-  select (select count(*) from public.guiaxpert_membros where dono = t.b()) = 0
+select t.confere('P3', 'convidada que também era dona: o convidado dela fica só para ver, a chave da viagem sai, o convite dela vence', $$
+  select (select count(*) from public.guiaxpert_membros where dono = t.b() and user_id = t.c() and papel = 've') = 1
+     and (select count(*) from public.guiaxpert_membros where dono = t.b()) = 1
      and (select count(*) from public.guiaxpert_viagem_segredo where viagem_id = t.id('b-viagem')) = 0
      and (select count(*) from public.guiaxpert_convites where id = t.id('b-convite') and email is null and codigo_hash is null and valido_ate <= now()) = 1 $$);
 select t.confere('P5', 'o acesso da convidada ao guiaxpert vence', $$
@@ -154,8 +155,21 @@ select t.confere('P2', 'não pode: mexer em linha de outro dono', $$
 select t.confere('P2', 'as linhas continuam no banco (nada é excluído)', $$
   select (select count(*) from public.guiaxpert_dados) = (select count(*) from t.antes) $$);
 
-select t.confere('P3', 'ninguém mais é membro das viagens da dona', $$
-  select count(*) = 0 from public.guiaxpert_membros where dono = t.a() or user_id = t.a() $$);
+select t.confere('P3', 'os convidados da dona ficam, mas só para ver', $$
+  select count(*) = 1 and bool_and(user_id = t.d() and papel = 've') from public.guiaxpert_membros where dono = t.a() $$);
+select t.confere('P3', 'o convidado enxerga as linhas da viagem já apagadas (a viagem some do celular dele)', $$
+  select t.como('authenticated', t.d(), 'davi@teste.example', $q$
+    select (count(*) = 6 and bool_and(apagado and dados = '{"anonimizado": true}'::jsonb))::text
+      from public.guiaxpert_dados where viagem_id = t.id('a-viagem') $q$) = 'true' $$);
+select t.confere('P3', 'não pode: convidado regravar o conteúdo da viagem de quem foi anonimizado', $$
+  select t.como('authenticated', t.d(), 'davi@teste.example', $q$
+    update public.guiaxpert_dados set dados = '{"dias": [{"titulo": "voltou"}]}'::jsonb, apagado = false
+     where loja = 'roteiros' and viagem_id = t.id('a-viagem') $q$) in ('ok', 'ERRO 42501')
+     and (select count(*) from public.guiaxpert_dados where viagem_id = t.id('a-viagem') and dados <> '{"anonimizado": true}'::jsonb) = 0 $$);
+select t.confere('P3', 'não pode: convidado criar linha nova na viagem de quem foi anonimizado', $$
+  select t.como('authenticated', t.d(), 'davi@teste.example', $q$
+    insert into public.guiaxpert_dados (loja, id, viagem_id, dados, atualizado_em)
+    values ('roteiros', t.id('d-tenta'), t.id('a-viagem'), '{"dias": []}', now()) $q$) = 'ERRO 42501' $$);
 select t.confere('P3', 'a chave das viagens da dona sai', $$
   select count(*) = 0 from public.guiaxpert_viagem_segredo where viagem_id = t.id('a-viagem') $$);
 select t.confere('P3', 'os convites da dona ficam sem e-mail, sem código e vencidos, e as linhas ficam', $$
@@ -166,7 +180,7 @@ select t.confere('P3', 'não pode: sobrar e-mail de convidado em convite da dona
 select t.confere('P3', 'nenhum convite foi excluído', $$
   select count(*)::text = (select v from t.memo where k = 'convites-antes') from public.guiaxpert_convites $$);
 select t.confere('P3', 'não pode: mexer na viagem, nos membros e na chave de quem não foi anonimizado', $$
-  select (select count(*) from public.guiaxpert_membros where viagem_id = t.id('c-viagem') and user_id = t.d()) = 1
+  select (select count(*) from public.guiaxpert_membros where viagem_id = t.id('c-viagem') and user_id = t.d() and papel = 've') = 1
      and (select count(*) from public.guiaxpert_viagem_segredo where viagem_id = t.id('c-viagem')) = 1 $$);
 
 select t.confere('P5', 'digital, desafio, confirmação e segredo do cofre da dona saem', $$

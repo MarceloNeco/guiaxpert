@@ -16,8 +16,8 @@ cd "$(dirname "$0")/../.." || exit 2
 PADRAO="supabase/2026-12-30-privacidade-contrato.sql"
 CRITERIOS="P1 P2 P3 P4 P5 P6 P7 P8 P9 P10 P11 P12 P13 P14"
 # what errado-de-proposito.sql must fail and must pass (see the "wrong:" marks in that file)
-ERRADO_REPROVA="P2 P3 P4 P5 P6 P7 P8 P10 P11 P13 P14"
-ERRADO_APROVA="P1 P9 P12"
+ERRADO_REPROVA="P2 P3 P4 P5 P6 P7 P8 P10 P11 P12 P13 P14"
+ERRADO_APROVA="P1 P9"
 
 case "${PGHOST:-}" in
   /*|localhost|127.0.0.1|"") ;;
@@ -55,6 +55,19 @@ SQL
   if [ ! -f "$migracao" ]; then
     nota P12 "o arquivo da mudança existe e aplica sem erro" false "não existe: $migracao"
   else
+    # all or nothing: an old row hides the field one level down, so the change must stop and leave nothing behind
+    psql -X -q -d "$banco" -c "insert into public.guiaxpert_dados (user_id, loja, id, dados, atualizado_em) values (t.c(), 'pessoas', t.id('campo-escondido'), '{\"nome\": \"X\", \"saude\": {\"restricoes\": [\"a\"]}}', now())" >/dev/null
+    pg_dump -s -d "$banco" 2>/dev/null | grep -v -E '^\\(un)?restrict ' >"$tmp/esquema0a.sql"
+    psql -X -q -At -d "$banco" -c "select t.impressao()" >"$tmp/dados0a.txt"
+    $P -f "$migracao" >"$tmp/aplica0.log" 2>&1; local rc0=$?
+    pg_dump -s -d "$banco" 2>/dev/null | grep -v -E '^\\(un)?restrict ' >"$tmp/esquema0b.sql"
+    psql -X -q -At -d "$banco" -c "select t.impressao()" >"$tmp/dados0b.txt"
+    if [ $rc0 -ne 0 ] && [ -s "$tmp/esquema0a.sql" ] && cmp -s "$tmp/esquema0a.sql" "$tmp/esquema0b.sql" && cmp -s "$tmp/dados0a.txt" "$tmp/dados0b.txt"; then
+      nota P12 "linha antiga com o campo escondido: a mudança para e nada fica aplicado" true ""
+    else
+      nota P12 "linha antiga com o campo escondido: a mudança para e nada fica aplicado" false "aplicou=$([ $rc0 -eq 0 ] && echo sim || echo não); ficou resto no banco"
+    fi
+    psql -X -q -d "$banco" -c "delete from public.guiaxpert_dados where id = t.id('campo-escondido')" >/dev/null
     if $P -f "$migracao" >"$tmp/aplica1.log" 2>&1; then nota P12 "o arquivo da mudança existe e aplica sem erro" true ""
     else nota P12 "o arquivo da mudança existe e aplica sem erro" false "$(grep -E 'ERROR|FATAL' "$tmp/aplica1.log" | head -2 | tr '\n' ' ')"; fi
     pg_dump -s -d "$banco" 2>/dev/null | grep -v -E '^\\(un)?restrict ' >"$tmp/esquema1.sql"

@@ -20,7 +20,7 @@ select t.id('vol-u' || u),
 
 -- each account is a guest in one trip of the 15 next accounts
 insert into public.guiaxpert_membros (viagem_id, user_id, papel, dono)
-select t.id('vol-d' || o || '-5'), t.id('vol-u' || u), 've', t.id('vol-u' || o)
+select t.id('vol-d' || o || '-5'), t.id('vol-u' || u), case when u % 2 = 0 then 'edita' else 've' end, t.id('vol-u' || o)
   from generate_series(1, 2000) u, lateral (select 1 + (u + j - 1) % 2000 as o from generate_series(1, 15) j) x;
 
 insert into public.guiaxpert_convites (viagem_id, dono, token_hash, papel, valido_ate, email, codigo_hash)
@@ -51,8 +51,9 @@ select t.anota('P14', 'a tabela de teste tem mais de 300 mil linhas', v::int >= 
 select t.anota('P14', 'anonimizar uma conta no volume de 3 anos leva menos de 1 segundo',
   (select bool_and(v ~ '^[0-9.]+$' and v::numeric < 1000) from t.memo where k in ('ms-1', 'ms-2')),
   (select string_agg(v || ' ms', ' e ' order by k) from t.memo where k in ('ms-1', 'ms-2')));
-select t.confere('P14', 'no volume, a conta ficou mesmo anonimizada (150 linhas, 0 membros, 0 e-mails em convite)', $$
+select t.confere('P14', 'no volume, a conta ficou mesmo anonimizada (150 linhas, fora das viagens dos outros, 0 e-mails em convite)', $$
   select (select count(*) from public.guiaxpert_dados where user_id = t.id('vol-u777') and dados = '{"anonimizado": true}'::jsonb and apagado) = 150
-     and (select count(*) from public.guiaxpert_membros where user_id = t.id('vol-u777') or dono = t.id('vol-u777')) = 0
+     and (select count(*) from public.guiaxpert_membros where user_id = t.id('vol-u777')) = 0
+     and (select count(*) from public.guiaxpert_membros where dono = t.id('vol-u777') and papel <> 've') = 0
      and (select count(*) from public.guiaxpert_convites where (dono = t.id('vol-u777') or lower(email) = 'vol777@teste.example') and email is not null) = 0
      and (select count(*) from public.guiaxpert_diag_voz where usuario = t.id('vol-u777')) = 0 $$);
