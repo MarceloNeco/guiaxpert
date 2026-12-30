@@ -2,6 +2,21 @@
   "app": "guiaxpert",
   "versoes": [
     {
+      "versao": "1.6.21",
+      "data": "2026-12-30",
+      "substitui": "1.6.20",
+      "itens": {
+        "pt": [
+          "O mapa da viagem se guarda sozinho.",
+          "Aviso quando falta guardar o mapa."
+        ],
+        "en": [
+          "The trip map now saves itself.",
+          "Notice when the map is not saved."
+        ]
+      }
+    },
+    {
       "versao": "1.6.20",
       "data": "2026-11-23",
       "substitui": "1.6.19",
