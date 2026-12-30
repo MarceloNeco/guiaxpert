@@ -447,7 +447,11 @@
             av.className = 'gx-mapa-aviso'; av.setAttribute('role', 'status');
             av.textContent = GX && GX.T ? GX.T('mapaNaoGuardado') : 'Mapa ainda não guardado. Abra uma vez com internet.';
             m._container.appendChild(av);
-            window.addEventListener('online', function volta() { window.removeEventListener('online', volta); if (av.parentNode) av.parentNode.removeChild(av); if (m && m._container) Mapa.fundo(m, cidade); });
+            /* a internet voltou com este mapa ainda na tela: tira o aviso e desenha. Mapa fechado solta o ouvinte. */
+            var volta = function () { solta(); if (av.parentNode) av.parentNode.removeChild(av); if (m._container && document.body.contains(m._container)) Mapa.fundo(m, cidade); };
+            var solta = function () { window.removeEventListener('online', volta); };
+            window.addEventListener('online', volta);
+            m.on('unload', solta);
           }).catch(osm);
           return;
         }

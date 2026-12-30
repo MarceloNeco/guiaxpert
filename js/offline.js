@@ -15,7 +15,7 @@
   'use strict';
   var cfg = window.GUIAXPERT_CONFIG || {};
   var CACHE = 'gx-mapas-v1';
-  var libs = null, indice = null, garantindo = {};
+  var libs = null, indice = null, lendoIndice = null, garantindo = {}, baixando = {};
 
   function fontes() { return [cfg.MAPAS_CENTRAL, cfg.MAPAS_LOCAL].filter(Boolean); }
   function carregarLibs() {
@@ -31,18 +31,31 @@
     }, Promise.resolve());
     return libs;
   }
-  function lerIndice() {
-    if (indice) return Promise.resolve(indice);
+  function buscarIndiceNaRede() {
     var fs = fontes();
     function tentar(i) {
-      if (i >= fs.length) return Banco.meta('mapas-indice', null).then(function (j) { return j || { mapas: {} }; });
-      /* sinal fraco (aeroporto): não espera a rede mais de 4 s; usa o índice guardado */
+      if (i >= fs.length) return Promise.resolve(null);
+      /* sinal fraco (aeroporto): não espera a rede mais de 4 s */
       var lento = new Promise(function (_, erro) { setTimeout(function () { erro(new Error('lento')); }, 4000); });
       return Promise.race([fetch(fs[i] + 'indice.json', { cache: 'no-cache' }), lento]).then(function (r) { if (!r.ok) throw 0; return r.json(); })
         .then(function (j) { j._fonte = fs[i]; Banco.definirMeta('mapas-indice', j); return j; })
-        .catch(function (e) { return e && e.message === 'lento' ? tentar(fs.length) : tentar(i + 1); });
+        .catch(function (e) { return e && e.message === 'lento' ? null : tentar(i + 1); });
     }
-    return tentar(0).then(function (j) { indice = j; return j; });
+    return tentar(0);
+  }
+  /* o índice guardado no aparelho vale na hora; a rede só atualiza por trás (uma vez por abertura do app).
+     Antes o mapa já guardado esperava até 4 s pela rede para aparecer (ficha mapa-sempre-abre, M3). */
+  function lerIndice() {
+    if (indice) return Promise.resolve(indice);
+    if (lendoIndice) return lendoIndice;
+    lendoIndice = Banco.meta('mapas-indice', null).then(function (guardado) {
+      if (guardado && guardado.mapas) {
+        buscarIndiceNaRede().then(function (j) { if (j) indice = j; }).catch(function () {});
+        return guardado;
+      }
+      return buscarIndiceNaRede().then(function (j) { return j || { mapas: {} }; });
+    }).then(function (j) { indice = j; lendoIndice = null; return j; }, function (e) { lendoIndice = null; throw e; });
+    return lendoIndice;
   }
   function chaveCache(cidade) { return 'gx-mapa-' + cidade; }
 
@@ -76,6 +89,14 @@
 
     /* baixa o arquivo inteiro (com progresso 0..1) e guarda; devolve o Blob */
     baixar: function (cidade, aoProgresso) {
+      /* um download por cidade de cada vez: quem pedir de novo recebe o mesmo */
+      if (baixando[cidade]) return baixando[cidade];
+      var fim = function () { delete baixando[cidade]; };
+      baixando[cidade] = Offline.baixarAgora(cidade, aoProgresso);
+      baixando[cidade].then(fim, fim);
+      return baixando[cidade];
+    },
+    baixarAgora: function (cidade, aoProgresso) {
       return Offline.info(cidade).then(function (m) {
         if (!m) throw new Error('sem-mapa');
         return fetch(m.url).then(function (r) {
@@ -143,7 +164,8 @@
     /* a cidade da viagem em uso → garantir. Chamado ao abrir o app, ao trocar de viagem e quando a internet volta. */
     garantirDaViagem: function () {
       if (!window.Banco || !Banco.listar) return Promise.resolve(false);
-      return Banco.meta('contexto', null).then(function (c) {
+      var doApp = window.Contexto && Contexto.emViagem() && Contexto.viagemId();
+      return (doApp ? Promise.resolve({ modo: 'viagem', viagemId: doApp }) : Banco.meta('contexto', null)).then(function (c) {
         if (!c || c.modo !== 'viagem' || !c.viagemId) return false;
         return Banco.listar('viagens').then(function (vs) {
           var v = (vs || []).filter(function (x) { return x.id === c.viagemId; })[0];
@@ -176,8 +198,11 @@
 
   window.Offline = Offline;
 
-  function agendar() { setTimeout(function () { Offline.garantirDaViagem(); }, 1200); }
+  var relogio = null;
+  function agendar() { clearTimeout(relogio); relogio = setTimeout(function () { Offline.garantirDaViagem(); }, 1200); }
   document.addEventListener('gx:contexto', agendar);
   window.addEventListener('online', agendar);
   if (document.readyState === 'complete') agendar(); else window.addEventListener('load', agendar);
+  /* o app escolhe a viagem sozinho um pouco depois de abrir: confere de novo */
+  setTimeout(function () { Offline.garantirDaViagem(); }, 5000);
 })();
