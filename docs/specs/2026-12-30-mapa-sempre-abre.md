@@ -1,6 +1,6 @@
 # Ficha 1 (proposta): o mapa sempre abre
 
-Situação: **proposta, esperando o "aprovado" do dono.** Nada construído. Escrita em 30/12/2026, conta neco.
+Situação: **aprovada pelo dono em 30/12/2026** ("eu vou aprovar e depois a gente ajusta"). **Primeira parte construída e testada, não publicada:** M1, M2, M3, M7 e M8. **Faltam:** M4 (Explorar), M5 (troca de versão) e M6 (mostrar o "guardado de forma permanente"). Escrita em 30/12/2026, conta neco.
 Pedido do dono (30/12): "O mapa não funcionou, offline nem online."
 
 ## O que foi medido antes (30/12, versão 1.6.20, navegador de teste no formato de celular Android)
@@ -39,7 +39,7 @@ automático que impeça de voltar**. E o mapa só ficava guardado se a pessoa to
 | M4 | estou em Gramado, sem viagem aberta, com o mapa guardado | abro o Explorar sem internet | vejo as ruas |
 | M5 | o app guardado na versão A | a versão B falha no meio do download | a versão A continua abrindo, com mapa e viagem |
 | M6 | o mapa guardado | o app pede ao celular para não apagar | o pedido de "guardar de forma permanente" foi feito e o resultado aparece em "Ver o que está guardado" |
-| M7 | viagem com mapa, dados móveis | o mapa é guardado sozinho | aparece uma linha discreta "Guardando o mapa (3,9 MB)"; se falhar, tenta de novo na próxima abertura |
+| M7 | viagem com mapa, dados móveis | o mapa é guardado sozinho | aparece uma linha discreta "Guardando o mapa (3,7 MB)"; se falhar, tenta de novo na próxima abertura |
 | M8 | qualquer cidade sem arquivo de mapa | abro o Mapa | tudo fica como hoje (mapa da internet) |
 
 **Sem teste automático:** se a frase do M2 é clara para quem está na rua. Só o dono julga. E o teste num iPhone de verdade.

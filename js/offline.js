@@ -15,7 +15,7 @@
   'use strict';
   var cfg = window.GUIAXPERT_CONFIG || {};
   var CACHE = 'gx-mapas-v1';
-  var libs = null, indice = null;
+  var libs = null, indice = null, garantindo = {};
 
   function fontes() { return [cfg.MAPAS_CENTRAL, cfg.MAPAS_LOCAL].filter(Boolean); }
   function carregarLibs() {
@@ -120,6 +120,38 @@
       return caches.open(CACHE).then(function (c) { return c.delete(chaveCache(cidade)); }).then(function () { return Banco.definirMeta('mapa-guardado-' + cidade, null); });
     },
 
+    /* guarda o mapa da cidade sozinho, sem toque (ficha 2026-12-30-mapa-sempre-abre, M1 e M7).
+       Não faz nada se a cidade não tem mapa, se já está guardado ou se não há internet. Resolve true se o mapa está guardado. */
+    garantir: function (cidade) {
+      if (!cidade || !window.caches) return Promise.resolve(false);
+      if (garantindo[cidade]) return garantindo[cidade];
+      var p = Offline.info(cidade).then(function (m) {
+        if (!m) return false;
+        return blobGuardado(cidade).then(function (blob) {
+          if (blob) return true;
+          if (!navigator.onLine) return false;
+          var mb = ((m.bytes || 0) / 1048576).toFixed(1).replace('.', ',');
+          try { if (window.GX && GX.avisar) GX.avisar(GX.T('guardandoMapa', { mb: mb })); } catch (e) {}
+          try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+          return Offline.baixar(cidade).then(function () { return true; });
+        });
+      }).catch(function (e) { console.warn('GuiaXpert: guardar mapa', e && e.message); return false; })
+        .then(function (ok) { delete garantindo[cidade]; return ok; });
+      garantindo[cidade] = p;
+      return p;
+    },
+    /* a cidade da viagem em uso → garantir. Chamado ao abrir o app, ao trocar de viagem e quando a internet volta. */
+    garantirDaViagem: function () {
+      if (!window.Banco || !Banco.listar) return Promise.resolve(false);
+      return Banco.meta('contexto', null).then(function (c) {
+        if (!c || c.modo !== 'viagem' || !c.viagemId) return false;
+        return Banco.listar('viagens').then(function (vs) {
+          var v = (vs || []).filter(function (x) { return x.id === c.viagemId; })[0];
+          return v && v.destino ? Offline.garantir(v.destino) : false;
+        });
+      }).catch(function () { return false; });
+    },
+
     /* fundo vetorial no mapa Leaflet; resolve true se desenhou, false se não há mapa desta cidade */
     fundo: function (m, cidade) {
       if (!cidade) return Promise.resolve(false);
@@ -143,4 +175,9 @@
   };
 
   window.Offline = Offline;
+
+  function agendar() { setTimeout(function () { Offline.garantirDaViagem(); }, 1200); }
+  document.addEventListener('gx:contexto', agendar);
+  window.addEventListener('online', agendar);
+  if (document.readyState === 'complete') agendar(); else window.addEventListener('load', agendar);
 })();

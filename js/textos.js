@@ -605,6 +605,8 @@ window.TEXTOS = (function () {
     /* mapa */
     ondeEstou: ['Onde estou', 'Where am I'], voceAqui: ['Você está aqui', 'You are here'],
     mapaOffline: ['Sem internet: o mapa de fundo não carrega, mas os pontos e o GPS continuam.', 'Offline: the base map does not load, but points and GPS still work.'],
+    mapaNaoGuardado: ['Mapa ainda não guardado. Abra uma vez com internet.', 'Map not saved yet. Open it once with internet.'],
+    guardandoMapa: ['Guardando o mapa ({mb} MB)', 'Saving the map ({mb} MB)'],
     mapaErro: ['O mapa não abriu. Use a lista de lugares e o botão Rota.', 'The map did not open. Use the places list and the Directions button.'],
 
     /* reservas e cofre */

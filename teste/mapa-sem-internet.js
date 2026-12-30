@@ -30,14 +30,11 @@ async function abrirApp(nav, porta, op) {
   await ctx.route(function (url) { return url.hostname !== 'localhost'; }, function (rota) { rota.abort(); });
   if (op && op.semArquivoDoMapa) await ctx.route('**/*.pmtiles', function (rota) { rota.abort(); });
   const p = await ctx.newPage();
-  p.avisos = [];
-  await p.exposeFunction('gxTesteAviso', function (t) { p.avisos.push(t); });
-  await p.addInitScript(function () {
-    new MutationObserver(function () { var t = document.getElementById('gx-toast'); if (t && !t.hidden && t.textContent) window.gxTesteAviso(t.textContent); })
-      .observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true });
-  });
   await p.goto('http://localhost:' + porta + '/'); await p.waitForTimeout(2500);
   await p.getByText('Agora não').click().catch(function () {});
+  /* todo aviso curto que o app mostrar fica anotado (o aviso some sozinho em 3,5 s) */
+  await p.evaluate(function () { var de = window.GX.avisar; window.__avisos = []; window.GX.avisar = function (m) { window.__avisos.push(String(m)); return de.apply(this, arguments); }; });
+  p.lerAvisos = function () { return p.evaluate(function () { return window.__avisos || []; }); };
   return { ctx: ctx, p: p };
 }
 
@@ -80,7 +77,8 @@ async function esperarRuas(p, ms) { const t0 = Date.now(); while (Date.now() - t
     const a = await abrirApp(nav, porta), p = a.p;
     await criarViagem(p, 'Gramado e Canela');
     const guardou = await esperarGuardado(p, 15000);
-    conferir('M7', p.avisos.some(function (t) { return /Guardando o mapa/.test(t); }), 'aviso "Guardando o mapa" ao guardar sozinho; avisos vistos: ' + JSON.stringify(p.avisos.slice(0, 4)));
+    const av = await p.lerAvisos();
+    conferir('M7', av.some(function (t) { return /Guardando o mapa/.test(t); }), 'aviso "Guardando o mapa" ao guardar sozinho; avisos vistos: ' + JSON.stringify(av.slice(0, 4)));
     await a.ctx.setOffline(true);
     await abrirMapa(p); const t = await esperarRuas(p, 8000), o = await olharMapa(p);
     conferir('M1', guardou && t >= 0 && o.pinos > 0 && !o.aviso, 'sem internet, sem tocar em Guardar: guardou=' + guardou + ' ' + JSON.stringify(o));
@@ -97,6 +95,7 @@ async function esperarRuas(p, ms) { const t0 = Date.now(); while (Date.now() - t
     await criarViagem(p, 'Gramado e Canela');
     await p.waitForTimeout(1500); await a.ctx.setOffline(true);
     await abrirMapa(p); await p.waitForTimeout(3000); const o = await olharMapa(p);
+    if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO });
     conferir('M2', /Mapa ainda não guardado/.test(o.aviso) && o.imagensDaInternet === 0, 'sem mapa guardado e sem internet: ' + JSON.stringify(o));
     await a.ctx.close();
   });
@@ -105,7 +104,8 @@ async function esperarRuas(p, ms) { const t0 = Date.now(); while (Date.now() - t
     const a = await abrirApp(nav, porta), p = a.p;
     await criarViagem(p, 'Bonito');
     await abrirMapa(p); await p.waitForTimeout(3000); const o = await olharMapa(p);
-    conferir('M8', o.imagensDaInternet > 0 && !o.aviso && !p.avisos.some(function (t) { return /Guardando o mapa/.test(t); }), 'cidade sem arquivo de mapa fica como hoje: ' + JSON.stringify(o));
+    const av8 = await p.lerAvisos();
+    conferir('M8', o.imagensDaInternet > 0 && !o.aviso && !av8.some(function (t) { return /Guardando o mapa/.test(t); }), 'cidade sem arquivo de mapa fica como hoje: ' + JSON.stringify(o));
     await a.ctx.close();
   });
 

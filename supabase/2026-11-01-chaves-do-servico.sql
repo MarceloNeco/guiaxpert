@@ -86,7 +86,7 @@ grant execute on function public.chave_servico(text) to service_role;
 
 -- conta do dono no GuiaXpert como admin da equipe (para gerenciar as chaves pelo app)
 insert into public.equipe (user_id, papel)
-select id, 'admin' from auth.users where lower(email) = 'marceloneco@gmail.com'
+select id, 'admin' from auth.users where lower(email) = 'E-MAIL-DA-CONTA-DO-DONO'  /* trocar pelo e-mail da conta do dono só na hora de rodar; não gravar aqui (repositório público) */
 on conflict (user_id) do nothing;
 
 -- (admin_salvar_chave e admin_apagar_chave chamam public._exigir_login_recente(15) logo depois de _exigir_admin)
