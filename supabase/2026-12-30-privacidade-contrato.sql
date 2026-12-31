@@ -16,9 +16,12 @@
 -- Para voltar atrás: supabase/undo/2026-12-30-privacidade-contrato-DESFAZER.sql
 -- =====================================================================
 begin;
+-- never hold the database of the other apps: if a table is busy for more than 5 seconds, give up (nothing is
+-- applied) and run the file again later
+set local lock_timeout = '5s';
 
 -- 1. Links to the account: from "delete in cascade" to "refuse" --------------------------------------------
---    Only tables created by this repository. The link keeps its name and its columns.
+--    Only tables created by this repository, found by name. The link keeps its name and its columns.
 do $$
 declare k record;
 begin
@@ -32,11 +35,10 @@ begin
               join pg_catalog.pg_attribute a on a.attrelid = c.confrelid and a.attnum = x.attnum) as colunas_conta
       from pg_catalog.pg_constraint c
      where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.confdeltype <> 'r'
-       and c.conrelid = any (array[
-             to_regclass('public.acessos_app'), to_regclass('public.cofre_segredo'), to_regclass('public.cofre_segredo_uso'),
-             to_regclass('public.confirmacao_recente'), to_regclass('public.digital_credenciais'),
-             to_regclass('public.digital_desafios'), to_regclass('public.guiaxpert_convites'),
-             to_regclass('public.guiaxpert_dados'), to_regclass('public.guiaxpert_membros'), to_regclass('public.ia_uso')])
+       and c.conrelid in (
+             select r.oid from pg_catalog.pg_class r join pg_catalog.pg_namespace n on n.oid = r.relnamespace
+              where n.nspname = 'public' and r.relkind = 'r'
+                and r.relname ~ '^(guiaxpert_.*|acessos_app|codigos_acesso|cofre_segredo.*|confirmacao_recente|digital_.*|ia_uso)$')
   loop
     execute format('alter table %s drop constraint %I, add constraint %I foreign key (%s) references auth.users (%s) on delete restrict',
                    k.tabela, k.conname, k.conname, k.colunas, k.colunas_conta);
@@ -69,6 +71,7 @@ declare
   n int;
   n_entregues int := 0;
   n_dados int := 0;
+  n_da_viagem int := 0;
   n_membros int := 0;
   n_convites int := 0;
   n_outros int := 0;
@@ -78,16 +81,32 @@ begin
   end if;
   select pg_catalog.lower(u.email) into v_email from auth.users u where u.id = p_uid;
 
-  -- itinerary, place or favourite this person added to a trip that belongs to someone else: it is content of
-  -- that trip, so it goes to the trip's owner instead of disappearing from the family's plan
+  -- holds every write to the table until the platform finishes (milliseconds): a guest saving at this very
+  -- moment waits, and is then judged by the rules as they are after the anonymization
+  lock table public.guiaxpert_dados in share row exclusive mode;
+
+  -- itinerary, place or favourite this person added, as a guest, to a living trip that belongs to someone else:
+  -- it is content of that trip, so it goes to the trip's owner instead of disappearing from the family's plan
   update public.guiaxpert_dados d
      set user_id = v.user_id
     from public.guiaxpert_dados v
    where d.user_id = p_uid
      and d.loja in ('roteiros', 'lugares', 'favoritos')
      and d.dados is distinct from v_vazio
-     and v.loja = 'viagens' and v.id = d.viagem_id and v.user_id <> p_uid and not v.apagado;
+     and v.loja = 'viagens' and v.id = d.viagem_id and v.user_id <> p_uid and not v.apagado
+     and exists (select 1 from public.guiaxpert_membros m where m.viagem_id = d.viagem_id and m.user_id = p_uid);
   get diagnostics n_entregues = row_count;
+
+  -- this person's trips die whole: itineraries, places and favourites that anyone put in them go too, as when
+  -- the owner deletes a trip in the app. A guest's reservation is the guest's and is not touched.
+  update public.guiaxpert_dados d
+     set dados = v_vazio, apagado = true, versao = d.versao + 1, atualizado_em = pg_catalog.now()
+    from public.guiaxpert_dados v
+   where v.loja = 'viagens' and v.user_id = p_uid
+     and d.viagem_id = v.id and d.user_id <> p_uid
+     and d.loja in ('roteiros', 'lugares', 'favoritos')
+     and d.dados is distinct from v_vazio;
+  get diagnostics n_da_viagem = row_count;
 
   -- everything else this person keeps: content gone, marked as deleted, newer than any copy on a phone
   update public.guiaxpert_dados
@@ -110,12 +129,8 @@ begin
      and (email is not null or codigo_hash is not null or valido_ate > pg_catalog.now());
   get diagnostics n_convites = row_count;
 
-  -- key of the reservations of this person's trips
-  delete from public.guiaxpert_viagem_segredo s
-   using public.guiaxpert_dados v
-   where v.loja = 'viagens' and v.user_id = p_uid and v.id = s.viagem_id;
-  get diagnostics n = row_count;
-  n_outros := n_outros + n;
+  -- the key of a trip's reservations (guiaxpert_viagem_segredo) stays: it is a random key, not personal data,
+  -- and without it a guest's own reservation would stop opening on a new phone
 
   -- fingerprint of the device, pending challenge, recent confirmation and the half of the vault key
   delete from public.digital_credenciais where user_id = p_uid;
@@ -144,8 +159,8 @@ begin
   get diagnostics n = row_count;
   n_outros := n_outros + n;
 
-  return pg_catalog.jsonb_build_object('app', 'guiaxpert', 'dados', n_dados, 'entregues', n_entregues,
-    'membros', n_membros, 'convites', n_convites, 'outros', n_outros);
+  return pg_catalog.jsonb_build_object('app', 'guiaxpert', 'dados', n_dados, 'da_viagem', n_da_viagem,
+    'entregues', n_entregues, 'membros', n_membros, 'convites', n_convites, 'outros', n_outros);
 end $$;
 
 revoke all on function public.guiaxpert_anonimizar(uuid) from public, anon, authenticated;
@@ -164,11 +179,10 @@ declare v_falta text := '';
 begin
   if exists (select 1 from pg_catalog.pg_constraint c
               where c.contype = 'f' and c.confrelid = 'auth.users'::regclass and c.confdeltype <> 'r'
-                and c.conrelid = any (array[
-                  to_regclass('public.acessos_app'), to_regclass('public.cofre_segredo'), to_regclass('public.cofre_segredo_uso'),
-                  to_regclass('public.confirmacao_recente'), to_regclass('public.digital_credenciais'),
-                  to_regclass('public.digital_desafios'), to_regclass('public.guiaxpert_convites'),
-                  to_regclass('public.guiaxpert_dados'), to_regclass('public.guiaxpert_membros'), to_regclass('public.ia_uso')])) then
+                and c.conrelid in (
+                  select r.oid from pg_catalog.pg_class r join pg_catalog.pg_namespace n on n.oid = r.relnamespace
+                   where n.nspname = 'public' and r.relkind = 'r'
+                     and r.relname ~ '^(guiaxpert_.*|acessos_app|codigos_acesso|cofre_segredo.*|confirmacao_recente|digital_.*|ia_uso)$')) then
     v_falta := v_falta || 'link to the account still deletes in cascade; ';
   end if;
   if not exists (select 1 from pg_catalog.pg_constraint
@@ -186,6 +200,9 @@ begin
   if v_falta <> '' then
     raise exception 'GuiaXpert privacy contract not applied: %', v_falta;
   end if;
+  -- smoke call with an account that does not exist: runs every statement of the function against the real
+  -- tables and changes nothing. A missing table or column stops the file here, not on the first real request.
+  perform public.guiaxpert_anonimizar('00000000-0000-0000-0000-000000000000'::uuid);
 end $$;
 
 commit;

@@ -55,6 +55,21 @@ SQL
   if [ ! -f "$migracao" ]; then
     nota P12 "o arquivo da mudança existe e aplica sem erro" false "não existe: $migracao"
   else
+    # busy database: someone holds a table for 8 s. The change must give up in about 5 s and leave nothing behind,
+    # instead of waiting with the accounts table locked (which would stop every app of the platform)
+    psql -X -q -d "$banco" -c "begin; select count(*) from public.guiaxpert_membros; select pg_sleep(8); commit;" >/dev/null 2>&1 &
+    sleep 0.5
+    pg_dump -s -d "$banco" 2>/dev/null | grep -v -E '^\\(un)?restrict ' >"$tmp/esquemaLa.sql"
+    local t0=$SECONDS
+    $P -f "$migracao" >"$tmp/aplicaL.log" 2>&1; local rcL=$?
+    local durou=$((SECONDS - t0))
+    wait
+    pg_dump -s -d "$banco" 2>/dev/null | grep -v -E '^\\(un)?restrict ' >"$tmp/esquemaLb.sql"
+    if [ $rcL -ne 0 ] && [ $durou -le 7 ] && [ -s "$tmp/esquemaLa.sql" ] && cmp -s "$tmp/esquemaLa.sql" "$tmp/esquemaLb.sql"; then
+      nota P12 "banco ocupado: a mudança desiste em cerca de 5 segundos e nada fica aplicado" true "desistiu em ${durou} s"
+    else
+      nota P12 "banco ocupado: a mudança desiste em cerca de 5 segundos e nada fica aplicado" false "aplicou=$([ $rcL -eq 0 ] && echo sim || echo não); esperou ${durou} s"
+    fi
     # all or nothing: an old row hides the field one level down, so the change must stop and leave nothing behind
     psql -X -q -d "$banco" -c "insert into public.guiaxpert_dados (user_id, loja, id, dados, atualizado_em) values (t.c(), 'pessoas', t.id('campo-escondido'), '{\"nome\": \"X\", \"saude\": {\"restricoes\": [\"a\"]}}', now())" >/dev/null
     pg_dump -s -d "$banco" 2>/dev/null | grep -v -E '^\\(un)?restrict ' >"$tmp/esquema0a.sql"
