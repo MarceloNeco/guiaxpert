@@ -3,7 +3,7 @@
 // Segredo: GOOGLE_PLACES_KEY (Google Cloud → APIs → Places API (New) → chave restrita a esta API).
 // Devolve só o que o app mostra AO VIVO numa lista, com o logo do Google: nome, endereço e placeId.
 // O app não guarda nome nem endereço do Google; guarda só o placeId (permitido) e o que a pessoa confirma.
-// Teto de gasto: cada busca conta 1 no serviço "google-lugares" (tabela guiaxpert_tetos). No teto: 429 { erro: "limite" };
+// Teto de gasto: cada busca conta 1 no serviço "google-lugares" (tabela guiaxpert_tetos). No teto: 429 { erro: "limite", periodo: "dia" | "mes" };
 // sem conseguir conferir: 503 { erro: "indisponivel" }. Nos dois casos o Google não é chamado.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -54,19 +54,20 @@ async function podeUsar(req: Request): Promise<boolean> {
 
 // ---- teto de gasto: a porta do banco (guiaxpert_gastar) confere quem pode e os tetos, e conta, num passo só ----
 // Chamada logo antes do serviço pago. Sem resposta clara do banco, não gasta.
-type Gasto = "ok" | "limite" | "sem-acesso" | "indisponivel";
+// Responde { erro: "ok" } ou o motivo da recusa; no teto, diz também se é o do dia ou o do mês. O banco tem 5 s para responder.
+type Gasto = { erro: "ok" | "limite" | "sem-acesso" | "indisponivel"; periodo?: "dia" | "mes" };
 const RECUSA: Record<string, number> = { limite: 429, "sem-acesso": 403, indisponivel: 503 };
 async function gastar(req: Request, servico: string): Promise<Gasto> {
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
   try {
-    const r = await fetch(url + "/rest/v1/rpc/guiaxpert_gastar", { method: "POST", headers: { apikey: anon || "", Authorization: req.headers.get("Authorization") || "", "Content-Type": "application/json" }, body: JSON.stringify({ p_servico: servico }) });
-    if (!r.ok) return "indisponivel";
+    const r = await fetch(url + "/rest/v1/rpc/guiaxpert_gastar", { method: "POST", headers: { apikey: anon || "", Authorization: req.headers.get("Authorization") || "", "Content-Type": "application/json" }, body: JSON.stringify({ p_servico: servico }), signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return { erro: "indisponivel" };
     const j = await r.json();
-    if (j && j.ok === true) return "ok";
-    if (j && (j.motivo === "limite-pessoa" || j.motivo === "limite-geral")) return "limite";
-    if (j && (j.motivo === "sem-acesso" || j.motivo === "sem-conta")) return "sem-acesso";
-    return "indisponivel";
-  } catch (_) { return "indisponivel"; }
+    if (j && j.ok === true) return { erro: "ok" };
+    if (j && (j.motivo === "limite-pessoa" || j.motivo === "limite-geral")) return { erro: "limite", periodo: j.periodo === "mes" ? "mes" : "dia" };
+    if (j && (j.motivo === "sem-acesso" || j.motivo === "sem-conta")) return { erro: "sem-acesso" };
+    return { erro: "indisponivel" };
+  } catch (_) { return { erro: "indisponivel" }; }
 }
 
 Deno.serve(async (req: Request) => {
@@ -81,7 +82,7 @@ Deno.serve(async (req: Request) => {
   const lang = u.searchParams.get("lang") === "en" ? "en" : "pt-BR";
   if (q.length < 2) return json({ sugestoes: [] });
   const gasto = await gastar(req, "google-lugares");
-  if (gasto !== "ok") return json({ erro: gasto }, RECUSA[gasto]);
+  if (gasto.erro !== "ok") return json(gasto, RECUSA[gasto.erro]);
 
   const corpo: Record<string, unknown> = { input: q, languageCode: lang };
   if (Number.isFinite(lat) && Number.isFinite(lng)) corpo.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 50000 } };

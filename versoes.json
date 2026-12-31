@@ -2,6 +2,19 @@
   "app": "guiaxpert",
   "versoes": [
     {
+      "versao": "1.6.22",
+      "data": "2026-12-31",
+      "substitui": "1.6.21",
+      "itens": {
+        "pt": [
+          "Aviso quando o limite de buscas acaba."
+        ],
+        "en": [
+          "Notice when the search limit is reached."
+        ]
+      }
+    },
+    {
       "versao": "1.6.21",
       "data": "2026-12-30",
       "substitui": "1.6.20",

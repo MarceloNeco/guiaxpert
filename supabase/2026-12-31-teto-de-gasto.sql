@@ -58,6 +58,7 @@ grant select on table public.guiaxpert_uso_servico to service_role;
 -- Inner function: never callable by people. Answers
 --   { ok: true, restante_dia, restante_mes }                      counted
 --   { ok: false, motivo: 'limite-pessoa' | 'limite-geral', periodo: 'dia' | 'mes', restante_dia, restante_mes }
+--   (the AI counter below turns these into 'cota-dia' and 'cota-mes', the names the app already knows)
 --   { ok: false, motivo: 'sem-conta' | 'servico' | 'sem-acesso' }
 -- "Who may spend the keys" is the same rule as pode_usar_chaves_servico(), written here for a given account
 -- because the flight counter is called by the server, not by the person. teste/sql/teste-teto.sql checks that
@@ -106,10 +107,16 @@ end $$;
 revoke all on function public._guiaxpert_gastar(text, uuid) from public, anon, authenticated;
 grant execute on function public._guiaxpert_gastar(text, uuid) to service_role;
 
--- The gate the server functions call, with the person's own login.
+-- The gate the server functions call, with the person's own login. It serves only the services of "who may
+-- spend the keys". A service open to every signed-in account (the flight status) is counted by the server only
+-- (guiaxpert_voo_contar): otherwise a few accounts could use up everybody's ceiling without using the service.
 create or replace function public.guiaxpert_gastar(p_servico text)
 returns jsonb language sql volatile security definer set search_path = '' as $$
-  select public._guiaxpert_gastar(p_servico, auth.uid())
+  select case
+    when auth.uid() is null then pg_catalog.jsonb_build_object('ok', false, 'motivo', 'sem-conta')
+    when exists (select 1 from public.guiaxpert_tetos t where t.servico = p_servico and t.ativo and t.quem <> 'chaves')
+      then pg_catalog.jsonb_build_object('ok', false, 'motivo', 'sem-acesso')
+    else public._guiaxpert_gastar(p_servico, auth.uid()) end
 $$;
 revoke all on function public.guiaxpert_gastar(text) from public, anon;
 grant execute on function public.guiaxpert_gastar(text) to authenticated, service_role;
@@ -133,8 +140,8 @@ begin
     return pg_catalog.jsonb_build_object('ok', true, 'restante_dia', r -> 'restante_dia', 'restante_mes', r -> 'restante_mes');
   end if;
   return pg_catalog.jsonb_build_object('ok', false,
-    'motivo', case when r ->> 'motivo' = 'limite-pessoa' and r ->> 'periodo' = 'dia' then 'cota-dia'
-                   when r ->> 'motivo' = 'limite-pessoa' then 'cota-mes'
+    'motivo', case when r ->> 'motivo' in ('limite-pessoa', 'limite-geral') and r ->> 'periodo' = 'mes' then 'cota-mes'
+                   when r ->> 'motivo' in ('limite-pessoa', 'limite-geral') then 'cota-dia'
                    when r ->> 'motivo' = 'sem-acesso' then 'sem-acesso'
                    else 'cota' end,
     'restante_dia', case when r ->> 'motivo' = 'limite-pessoa' then coalesce((r ->> 'restante_dia')::integer, 0) else 0 end,
@@ -180,7 +187,9 @@ begin
   -- smoke calls that change nothing: every statement of the gate runs against the real tables
   if public._guiaxpert_gastar('ia', null) ->> 'motivo' is distinct from 'sem-conta'
      or public._guiaxpert_gastar('servico-que-nao-existe', '00000000-0000-0000-0000-000000000000'::uuid) ->> 'motivo' is distinct from 'servico'
-     or public._guiaxpert_gastar('ia', '00000000-0000-0000-0000-000000000000'::uuid) ->> 'motivo' is distinct from 'sem-acesso' then
+     -- an account that does not exist never passes: "sem-acesso", or "servico" when the owner switched the AI off
+     or public._guiaxpert_gastar('ia', '00000000-0000-0000-0000-000000000000'::uuid) ->> 'motivo' not in ('sem-acesso', 'servico')
+     or coalesce((public._guiaxpert_gastar('ia', '00000000-0000-0000-0000-000000000000'::uuid) ->> 'ok')::boolean, true) then
     v_falta := v_falta || 'the gate does not answer as expected; ';
   end if;
   if v_falta <> '' then

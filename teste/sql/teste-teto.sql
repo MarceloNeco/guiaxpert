@@ -122,6 +122,8 @@ select t.confere('T10', 'recusa por cota traz ok, motivo, restante_dia e restant
   select (v::jsonb) ? 'motivo' and (v::jsonb) ->> 'restante_dia' = '0' and (v::jsonb) ? 'restante_mes' from t.memo where k = 't8-outro-app' $$);
 select t.confere('T10', 'a contagem da IA também entra em ia_uso (o relatório de uso lê essa tabela), só para o pedido que passou', $$
   select coalesce(sum(chamadas), 0) = 1 from public.ia_uso where user_id = t.b() $$);
+select t.confere('T10', 'o que entra em ia_uso leva o dia de Brasília e o app "guiaxpert"', $$
+  select count(*) = 1 from public.ia_uso where user_id = t.b() and dia = t.hoje() and app = 'guiaxpert' $$);
 select t.confere('T10', 'não pode: gravar em ia_uso o nome de app inventado', $$
   select count(*) = 0 from public.ia_uso where app = 'nome-inventado' $$);
 select t.confere('T10', 'IA: conta sem ligação com a equipe é recusada por ia_consumir, sem contar', $$
@@ -131,10 +133,11 @@ select t.confere('T10', 'visitante sem login não chama ia_consumir', $$
   select t.como('anon', null, null, $q$ select public.ia_consumir('guiaxpert', 60, 900)::text $q$) = 'ERRO 42501' $$);
 
 insert into public.guiaxpert_uso_servico (servico, dia, user_id, n) values ('ia', t.hoje(), t.e(), 240);
+insert into t.memo (k, v) select 't8-antes', coalesce(sum(chamadas), 0)::text from public.ia_uso where user_id = t.a();
 insert into t.memo (k, v) values ('t8-geral', t.como('authenticated', t.a(), 'a@teste.example', $q$ select public.ia_consumir('guiaxpert', 60, 900)::text $q$));
 select t.confere('T8', 'IA: com o teto de todos no dia atingido por outras pessoas, quem ainda tem cota própria é recusado ("cota-dia"), sem contar', $$
   select (select (v::jsonb) ->> 'ok' = 'false' and (v::jsonb) ->> 'motivo' = 'cota-dia' from t.memo where k = 't8-geral')
-     and t.usado(t.a(), 'ia') = 0 and (select coalesce(sum(chamadas), 0) = 0 from public.ia_uso where user_id = t.a()) $$);
+     and t.usado(t.a(), 'ia') = 0 and (select coalesce(sum(chamadas), 0)::text = (select v from t.memo where k = 't8-antes') from public.ia_uso where user_id = t.a()) $$);
 update public.guiaxpert_uso_servico set dia = t.hoje() - 1 where servico = 'ia' and dia = t.hoje() and date_trunc('month', t.hoje() - 1) = date_trunc('month', t.hoje());
 update public.guiaxpert_tetos set por_pessoa_mes = 60, total_dia = 100000 where servico = 'ia';
 insert into t.memo (k, v) values ('t8-mes', t.como('authenticated', t.b(), 'b@teste.example', $q$ select public.ia_consumir('guiaxpert', 60, 900)::text $q$));

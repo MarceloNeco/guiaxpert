@@ -36,10 +36,10 @@ async function quem(req: Request): Promise<string | null> {
   } catch (_) { return null; }
 }
 // Teto de gasto (por pessoa e de todos juntos, tabela guiaxpert_tetos, serviço "voo"): o banco confere e conta num passo só.
-// Sem resposta clara do banco, não gasta: "indisponivel".
+// Sem resposta clara do banco em 5 s, não gasta: "indisponivel".
 async function dentroDoLimite(uid: string): Promise<"ok" | "limite" | "indisponivel"> {
   try {
-    const r = await fetch(URL_SB + "/rest/v1/rpc/guiaxpert_voo_contar", { method: "POST", headers: { apikey: SRV, Authorization: "Bearer " + SRV, "Content-Type": "application/json" }, body: JSON.stringify({ p_user: uid, p_limite: LIMITE_DIA }) });
+    const r = await fetch(URL_SB + "/rest/v1/rpc/guiaxpert_voo_contar", { method: "POST", headers: { apikey: SRV, Authorization: "Bearer " + SRV, "Content-Type": "application/json" }, body: JSON.stringify({ p_user: uid, p_limite: LIMITE_DIA }), signal: AbortSignal.timeout(5000) });
     if (!r.ok) return "indisponivel";
     const j = await r.json();
     return j === true ? "ok" : j === false ? "limite" : "indisponivel";

@@ -147,3 +147,7 @@ Decisões do construtor, a mais:
 
 Fora desta versão, a mais: o aviso do assistente no teto do mês ainda diz "Amanhã volta" (texto antigo, `astCota`).
 
+Conserto dos achados, conferido em 31/12/2026: banco 52 ok, 0 FALHOU, mais 15 linhas de prova; funções 73 ok, 0 FALHOU; tela
+22 PASSOU; versão 4 PASSOU; privacidade 89 ok; mapa 9 de 9. As 14 versões erradas do banco que o revisor montou são todas
+reprovadas pelos testes de agora, e as duas das funções também. Num celular que já tinha a 1.6.21, o aviso novo aparece com a
+1.6.22. **Banco no ar, funções no ar e app publicado: ainda não tocados; esperam o "pode" do dono.**

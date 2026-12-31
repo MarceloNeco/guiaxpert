@@ -26,7 +26,7 @@
       risco: function () { return null; }, avisos: function () { return []; }, linkCompleto: function () { return 'https://www.windy.com/'; } };
   }
   var Clima = window.Clima;
-  var VERSAO_APP = '1.6.21';
+  var VERSAO_APP = '1.6.22';
 
   /* ------------------------------------------------------------------
      1. UTILIDADES
@@ -2738,7 +2738,8 @@
       var u = String(cfg.SUPABASE_URL).replace(/\/+$/, '') + '/functions/v1/google-lugares?q=' + encodeURIComponent(q) + '&lang=' + (idioma() === 'en' ? 'en' : 'pt') + (c ? '&lat=' + c.lat + '&lng=' + c.lng : '');
       return fetch(u, { headers: { apikey: cfg.SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + tk } });
     }).then(function (r) {
-      if (r.status === 429) return { limite: true, sugestoes: [] };   /* teto de buscas do dia: o botão continua, amanhã volta */
+      /* teto de buscas: o botão continua; o servidor diz se é o teto do dia ou o do mês */
+      if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (j) { return { limite: true, mes: !!j && j.periodo === 'mes', sugestoes: [] }; });
       if (r.status === 503) return r.json().catch(function () { return {}; }).then(function (j) {
         if (j && j.erro === 'indisponivel') return { agora: true, sugestoes: [] };   /* o servidor não conseguiu conferir o teto: tentar de novo */
         googleLugaresDisponivel = false; return { semChave: true, sugestoes: [] };
@@ -2793,7 +2794,7 @@
       buscarNoGoogle(q).then(function (r) {
         corpo.textContent = ''; corpo.appendChild(voltar());
         if (r.semChave) { corpo.appendChild(h('p', { class: 'sub', texto: T('googleSemChave') })); return; }
-        if (r.limite || r.agora) { corpo.appendChild(h('p', { class: 'alerta', texto: T(r.limite ? 'limiteHoje' : 'naoDeuAgora') })); return; }
+        if (r.limite || r.agora) { corpo.appendChild(h('p', { class: 'alerta', texto: T(r.limite ? (r.mes ? 'limiteMes' : 'limiteHoje') : 'naoDeuAgora') })); return; }
         if (!r.sugestoes.length) { corpo.appendChild(h('p', { class: 'grande', texto: T('googleNaoAchou') })); return; }
         corpo.appendChild(h('p', { class: 'sub', texto: T('resultadosDoGoogle') }));
         r.sugestoes.forEach(function (sg) {
@@ -7679,16 +7680,16 @@
     if (sv.teste === 'gemini') p = chamarFuncao('ia', { corpo: { app: 'guiaxpert', limite: 300, mensagens: [{ papel: 'pessoa', texto: 'Responda apenas: ok' }] } })
       .then(function (r) { return r.status === 200 ? { ok: true } : { ok: false, status: r.status, erro: r.j.erro, motivo: r.j.motivo, detalhe: r.j.detalhe }; });
     else if (/^voo:/.test(sv.teste)) p = chamarFuncao('voo-status', { query: 'teste=' + sv.teste.slice(4) })
-      .then(function (r) { return r.j.ok ? { ok: true } : { ok: false, status: r.j.status || r.status, erro: r.j.erro, detalhe: r.j.detalhe }; });
+      .then(function (r) { return r.j.ok ? { ok: true } : { ok: false, status: r.j.status || r.status, erro: r.j.erro, periodo: r.j.periodo, detalhe: r.j.detalhe }; });
     else if (sv.teste === 'google') p = chamarFuncao('google-lugares', { query: 'q=Gramado' })
-      .then(function (r) { return r.status === 200 ? { ok: true } : { ok: false, status: r.status, erro: r.j.erro, detalhe: r.j.detalhe }; });
+      .then(function (r) { return r.status === 200 ? { ok: true } : { ok: false, status: r.status, erro: r.j.erro, periodo: r.j.periodo, detalhe: r.j.detalhe }; });
     else p = chamarFuncao('lugares', { query: 'q=Gramado&teste=' + sv.teste })
-      .then(function (r) { return r.j.ok ? { ok: true } : { ok: false, status: r.j.status || r.status, erro: r.j.motivo || r.j.erro, detalhe: r.j.detalhe }; });
+      .then(function (r) { return r.j.ok ? { ok: true } : { ok: false, status: r.j.status || r.status, erro: r.j.motivo || r.j.erro, periodo: r.j.periodo, detalhe: r.j.detalhe }; });
     return p.then(function (x) {
       if (x.ok) return { ok: true, msg: T('chv_testeOk') };
       if (x.erro === 'sem-chave') return { ok: false, semChave: true, msg: T('chv_testeSemChave') };
       if (x.erro === 'cota' || x.erro === 'cota-dia' || x.erro === 'cota-mes') return { ok: true, msg: T('chv_testeCota') };
-      if (x.erro === 'limite') return { ok: false, msg: T('chv_testeLimite') };
+      if (x.erro === 'limite') return { ok: false, msg: T(x.periodo === 'mes' ? 'chv_testeLimiteMes' : 'chv_testeLimite') };
       if (x.erro === 'indisponivel') return { ok: false, msg: T('naoDeuAgora') };
       if (x.erro === 'ia-tempo' || x.status === 546 || x.status === 504) return { ok: false, msg: T('chv_testeDemorou', { servico: T(sv.titulo) }) };
       if (x.erro === 'ia-429' || x.motivo === 'RESOURCE_EXHAUSTED') return { ok: false, msg: T('chv_testeSemCotaGoogle') };

@@ -16,8 +16,8 @@ cd "$(dirname "$0")/../.." || exit 2
 
 PADRAO="supabase/2026-12-31-teto-de-gasto.sql"
 CRITERIOS="T1 T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T12 T13 T14 T15"
-ERRADO_REPROVA="T2 T3 T4 T6 T7 T8 T9 T10 T11 T12 T13 T14"
-ERRADO_APROVA="T1 T5 T15"
+ERRADO_REPROVA="T2 T3 T4 T5 T6 T7 T8 T9 T10 T11 T12 T13 T14"
+ERRADO_APROVA="T1 T15"
 
 case "${PGHOST:-}" in
   /*|localhost|127.0.0.1|"") ;;
@@ -99,7 +99,7 @@ SQL
       # the day and the month are Brasília's, everywhere in the file: no other clock may appear
       local relogios; relogios=$(grep -v '^ *--' "$migracao" | grep -c -i -E "current_date|current_timestamp|localtimestamp|now\(\)::date|at time zone '(UTC|GMT|America/[A-RT-Z]|America/S[b-z]|Europe|Asia|US/)" )
       local brasilia; brasilia=$(grep -v '^ *--' "$migracao" | grep -c "at time zone 'America/Sao_Paulo'")
-      if [ "$relogios" = "0" ] && [ "$brasilia" -ge 3 ]; then nota T1 "o dia e o mês são sempre os de Brasília (nenhum outro relógio no arquivo)" true ""; else nota T1 "o dia e o mês são sempre os de Brasília (nenhum outro relógio no arquivo)" false "outros relógios: $relogios; Brasília: $brasilia"; fi
+      if [ "$relogios" = "0" ] && [ "$brasilia" -ge 3 ]; then nota T10 "o dia e o mês são sempre os de Brasília (nenhum outro relógio no arquivo)" true ""; else nota T10 "o dia e o mês são sempre os de Brasília (nenhum outro relógio no arquivo)" false "outros relógios: $relogios; Brasília: $brasilia"; fi
       if node teste/sql-grants.js "$migracao" >"$tmp/grants.log" 2>&1; then nota T13 "o verificador de permissões aprova o arquivo" true ""; else nota T13 "o verificador de permissões aprova o arquivo" false "$(grep -m1 -i -E 'sem grant|falta|reprov' "$tmp/grants.log")"; fi
     else
       nota T13 "o arquivo da mudança aplica sem erro" false "$(grep -m1 ERROR "$tmp/aplica1.log")"; aplicou=0

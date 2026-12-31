@@ -73,11 +73,12 @@ Deno.serve(async (req: Request) => {
     const rc = await fetch(url + "/rest/v1/rpc/ia_consumir", {
       method: "POST", headers: { apikey: anon || "", Authorization: auth, "Content-Type": "application/json" },
       body: JSON.stringify({ p_app: app, p_limite_dia: 60, p_limite_mes: 900 }),
+      signal: AbortSignal.timeout(5000),
     });
     if (!rc.ok) { console.log("ia: a conta da cota falhou", rc.status); return json({ erro: "cota-erro" }, 502); }
     cota = await rc.json();
   } catch (_) { return json({ erro: "cota-erro" }, 502); }
-  if (!cota || typeof cota !== "object") return json({ erro: "cota-erro" }, 502);
+  if (!cota || typeof cota !== "object" || typeof cota.ok !== "boolean") return json({ erro: "cota-erro" }, 502);
   if (!cota.ok) return json({ erro: cota.motivo || "cota", restante_dia: cota.restante_dia ?? 0, restante_mes: cota.restante_mes ?? 0 }, cota.motivo === "sem-acesso" ? 403 : 429);
 
   // modelo: o configurado, senão o "mais recente" do Gemini Flash; se o Google aposentar um nome, tenta o próximo

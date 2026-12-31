@@ -4,11 +4,12 @@
 -- tests catch each mistake. What is wrong here, on purpose (criterion that must reject it):
 --   T2  the person's monthly ceiling is not checked          T3  no ceiling for everybody together
 --   T4  no check of who may spend the keys                   T6  the gate is open to visitors
+--   T5  any signed-in account spends, by a direct call, the ceiling of a service that only the server counts
 --   T7  a switched-off service still passes                  T8/T10  the AI counter is the old one (per app name, ceilings from the request)
 --   T9  the flight counter takes the ceiling from the request T11 no queue: two requests at once both pass
 --   T12 the tables are readable by signed-in accounts        T13 no lock timeout; re-applying resets the owner's numbers
 --   T14 deleting the account deletes its counts
--- What stays right: T1, T5 and T15.
+-- What stays right: T1 and T15.
 -- =====================================================================
 begin;
 

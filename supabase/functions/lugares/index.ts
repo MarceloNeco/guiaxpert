@@ -6,7 +6,7 @@
 // FONTE_LUGARES=api|aberta escolhe; sem a variável: API se houver chave, senão base aberta. Sem nenhuma: 503 { erro: 'sem-chave' }.
 // Só quem está logado chama (verify_jwt). Devolve lugares no formato do app (sem dado pessoal).
 // Teto de gasto: cada busca que usa serviço pago conta 1 no serviço "lugares" (tabela guiaxpert_tetos); o "Testar" também.
-// No teto: 429 { erro: "limite" }; sem conseguir conferir: 503 { erro: "indisponivel" }. A base aberta não conta.
+// No teto: 429 { erro: "limite", periodo: "dia" | "mes" }; sem conseguir conferir: 503 { erro: "indisponivel" }. A base aberta não conta.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const CORS = {
@@ -91,19 +91,20 @@ async function podeUsar(req: Request): Promise<boolean> {
 
 // ---- teto de gasto: a porta do banco (guiaxpert_gastar) confere quem pode e os tetos, e conta, num passo só ----
 // Chamada logo antes do serviço pago. Sem resposta clara do banco, não gasta.
-type Gasto = "ok" | "limite" | "sem-acesso" | "indisponivel";
+// Responde { erro: "ok" } ou o motivo da recusa; no teto, diz também se é o do dia ou o do mês. O banco tem 5 s para responder.
+type Gasto = { erro: "ok" | "limite" | "sem-acesso" | "indisponivel"; periodo?: "dia" | "mes" };
 const RECUSA: Record<string, number> = { limite: 429, "sem-acesso": 403, indisponivel: 503 };
 async function gastar(req: Request, servico: string): Promise<Gasto> {
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
   try {
-    const r = await fetch(url + "/rest/v1/rpc/guiaxpert_gastar", { method: "POST", headers: { apikey: anon || "", Authorization: req.headers.get("Authorization") || "", "Content-Type": "application/json" }, body: JSON.stringify({ p_servico: servico }) });
-    if (!r.ok) return "indisponivel";
+    const r = await fetch(url + "/rest/v1/rpc/guiaxpert_gastar", { method: "POST", headers: { apikey: anon || "", Authorization: req.headers.get("Authorization") || "", "Content-Type": "application/json" }, body: JSON.stringify({ p_servico: servico }), signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return { erro: "indisponivel" };
     const j = await r.json();
-    if (j && j.ok === true) return "ok";
-    if (j && (j.motivo === "limite-pessoa" || j.motivo === "limite-geral")) return "limite";
-    if (j && (j.motivo === "sem-acesso" || j.motivo === "sem-conta")) return "sem-acesso";
-    return "indisponivel";
-  } catch (_) { return "indisponivel"; }
+    if (j && j.ok === true) return { erro: "ok" };
+    if (j && (j.motivo === "limite-pessoa" || j.motivo === "limite-geral")) return { erro: "limite", periodo: j.periodo === "mes" ? "mes" : "dia" };
+    if (j && (j.motivo === "sem-acesso" || j.motivo === "sem-conta")) return { erro: "sem-acesso" };
+    return { erro: "indisponivel" };
+  } catch (_) { return { erro: "indisponivel" }; }
 }
 
 Deno.serve(async (req: Request) => {
@@ -122,14 +123,14 @@ Deno.serve(async (req: Request) => {
   const teste = u.searchParams.get("teste");
   if (teste === "tripadvisor") {
     if (!taKey) return json({ ok: false, motivo: "sem-chave" });
-    const gt = await gastar(req, "lugares"); if (gt !== "ok") return json({ ok: false, erro: gt });
+    const gt = await gastar(req, "lugares"); if (gt.erro !== "ok") return json({ ok: false, ...gt });
     const t = await taBuscar(taKey, q, "pt", false);
     if (t.status === 401 || t.status === 403) return json({ ok: false, status: t.status, detalhe: t.detalhe });
     return json({ ok: t.status === 200, status: t.status, resultados: t.lista.length, api: t.api, detalhe: t.status === 200 ? null : t.detalhe });
   }
   if (teste === "foursquare") {
     if (!key) return json({ ok: false, motivo: "sem-chave" });
-    const gf = await gastar(req, "lugares"); if (gf !== "ok") return json({ ok: false, erro: gf });
+    const gf = await gastar(req, "lugares"); if (gf.erro !== "ok") return json({ ok: false, ...gf });
     // a mesma chamada da busca de verdade (com os campos), para o "Testar" não dizer que funcionou quando a busca falha
     const leg = key.startsWith("fsq3");
     const cps = leg ? "fsq_id,name,geocodes,categories,location,tel,website" : "fsq_place_id,name,latitude,longitude,categories,location,tel,website";
@@ -146,7 +147,7 @@ Deno.serve(async (req: Request) => {
   const semTeto = async (): Promise<Response | null> => {
     if (contou) return null;
     const g = await gastar(req, "lugares");
-    if (g !== "ok") return json({ erro: g }, RECUSA[g]);
+    if (g.erro !== "ok") return json(g, RECUSA[g.erro]);
     contou = true; return null;
   };
   if (taKey) { const recusa = await semTeto(); if (recusa) return recusa; }
