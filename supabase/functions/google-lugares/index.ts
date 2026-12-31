@@ -3,6 +3,8 @@
 // Segredo: GOOGLE_PLACES_KEY (Google Cloud → APIs → Places API (New) → chave restrita a esta API).
 // Devolve só o que o app mostra AO VIVO numa lista, com o logo do Google: nome, endereço e placeId.
 // O app não guarda nome nem endereço do Google; guarda só o placeId (permitido) e o que a pessoa confirma.
+// Teto de gasto: cada busca conta 1 no serviço "google-lugares" (tabela guiaxpert_tetos). No teto: 429 { erro: "limite" };
+// sem conseguir conferir: 503 { erro: "indisponivel" }. Nos dois casos o Google não é chamado.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const CORS = {
@@ -50,6 +52,23 @@ async function podeUsar(req: Request): Promise<boolean> {
   } catch (_) { return false; }
 }
 
+// ---- teto de gasto: a porta do banco (guiaxpert_gastar) confere quem pode e os tetos, e conta, num passo só ----
+// Chamada logo antes do serviço pago. Sem resposta clara do banco, não gasta.
+type Gasto = "ok" | "limite" | "sem-acesso" | "indisponivel";
+const RECUSA: Record<string, number> = { limite: 429, "sem-acesso": 403, indisponivel: 503 };
+async function gastar(req: Request, servico: string): Promise<Gasto> {
+  const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
+  try {
+    const r = await fetch(url + "/rest/v1/rpc/guiaxpert_gastar", { method: "POST", headers: { apikey: anon || "", Authorization: req.headers.get("Authorization") || "", "Content-Type": "application/json" }, body: JSON.stringify({ p_servico: servico }) });
+    if (!r.ok) return "indisponivel";
+    const j = await r.json();
+    if (j && j.ok === true) return "ok";
+    if (j && (j.motivo === "limite-pessoa" || j.motivo === "limite-geral")) return "limite";
+    if (j && (j.motivo === "sem-acesso" || j.motivo === "sem-conta")) return "sem-acesso";
+    return "indisponivel";
+  } catch (_) { return "indisponivel"; }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (!(await podeUsar(req))) return json({ erro: "sem-acesso" }, 403);
@@ -61,6 +80,8 @@ Deno.serve(async (req: Request) => {
   const lat = Number(u.searchParams.get("lat")), lng = Number(u.searchParams.get("lng"));
   const lang = u.searchParams.get("lang") === "en" ? "en" : "pt-BR";
   if (q.length < 2) return json({ sugestoes: [] });
+  const gasto = await gastar(req, "google-lugares");
+  if (gasto !== "ok") return json({ erro: gasto }, RECUSA[gasto]);
 
   const corpo: Record<string, unknown> = { input: q, languageCode: lang };
   if (Number.isFinite(lat) && Number.isFinite(lng)) corpo.locationBias = { circle: { center: { latitude: lat, longitude: lng }, radius: 50000 } };

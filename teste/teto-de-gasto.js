@@ -92,7 +92,7 @@ async function abrirApp(nav, porta, lingua) {
       resposta.status = 429; resposta.corpo = { erro: 'limite' };
       const g = await p.evaluate(function () { return window.GX.testarChave ? window.GX.testarChave({ teste: 'google', titulo: 'chv_google' }) : { msg: '(o app não deixa testar esta função)' }; });
       conferir('A3-google-' + lg, g.msg === t.teste, 'teste da chave do Google com teto atingido: ' + JSON.stringify(String(g.msg).slice(0, 90)));
-      if (process.env.FOTO && lg === 'pt') { resposta.status = 429; resposta.corpo = { erro: 'limite' }; await procurar(); await p.screenshot({ path: process.env.FOTO }); }
+      if (process.env.FOTO && lg === 'pt') { await p.reload(); await p.waitForTimeout(2000); await p.evaluate(function () { window.Conta.sessao = function () { return { email: 'ana@teste.example' }; }; window.Conta.token = function () { return Promise.resolve('token-de-teste'); }; }); resposta.status = 429; resposta.corpo = { erro: 'limite' }; await procurar(); await p.screenshot({ path: process.env.FOTO }); }
       await a.ctx.close();
     } catch (e) { conferir('erro-' + lg, false, 'erro no teste: ' + String(e.message).split('\n')[0]); }
   }

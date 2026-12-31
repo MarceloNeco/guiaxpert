@@ -116,3 +116,4 @@ aqui não substitui o limite de gasto no painel do Google Cloud e de cada proved
 
 - 31/12/2026: ficha escrita. Banco no ar não tocado.
 - 31/12/2026: as quatro funções e as três funções de contagem do banco no ar foram comparadas com o repositório: iguais (em `lugares` muda só a forma de escrever uma faixa de acentos, sem efeito). Critérios A2 e A3 acrescentados antes dos testes.
+- 31/12/2026: testes vermelhos no commit `bf77b1f` (banco 3 ok e 32 FALHOU; funções 22 ok e 37 FALHOU; tela 4 PASSOU e 14 FALHOU). Depois o código: banco 41 ok e 0 FALHOU, com a versão errada reprovada nos 12 critérios certos; funções 59 ok e 0 FALHOU; tela 18 PASSOU e 0 FALHOU; testes que já existiam: privacidade 89 ok, mapa 9 de 9. Volume: 2,19 milhões de linhas, pior pedido 3,7 ms (limite 50). Três avisos de tipo nas funções já existiam antes (ajudante `chave`) e ficaram como estavam. Banco no ar, funções no ar e app publicado: não tocados.

@@ -151,6 +151,18 @@ end $$;
 SQL
   grep -q "ERROR" "$tmp/volume.log" && nota T15 "com 3 anos de uso (2,19 milhões de linhas), a porta responde em menos de 50 ms" false "$(grep -m1 ERROR "$tmp/volume.log")"
 
+  # the undo file: puts the two counters back exactly as they were before the change, twice without error,
+  # keeps the tables and their rows, and the change applies again afterwards
+  if [ -f "$migracao" ] && [ "$migracao" = "$PADRAO" ]; then
+    local linhas; linhas=$(psql -X -q -At -d "$banco" -c "select count(*) from public.guiaxpert_uso_servico")
+    if $P -f supabase/undo/2026-12-31-teto-de-gasto-DESFAZER.sql >"$tmp/desfaz.log" 2>&1 && $P -f supabase/undo/2026-12-31-teto-de-gasto-DESFAZER.sql >>"$tmp/desfaz.log" 2>&1; then
+      confere T13 "desfazer: os dois contadores voltam a ser exatamente os de antes, a porta sai e as linhas ficam" "select (select md5(prosrc) from pg_proc where oid = 'public.ia_consumir(text, integer, integer)'::regprocedure) = '6bcd6760feab1d62cf7891793f05705e' and (select md5(prosrc) from pg_proc where oid = 'public.guiaxpert_voo_contar(uuid, integer)'::regprocedure) = '1a92c7bd814a36c5640c93b3fca03568' and to_regprocedure('public.guiaxpert_gastar(text)') is null and to_regprocedure('public._guiaxpert_gastar(text, uuid)') is null and (select count(*) from public.guiaxpert_uso_servico) = $linhas and not has_function_privilege('anon', 'public.ia_consumir(text, integer, integer)', 'execute') and not has_function_privilege('authenticated', 'public.guiaxpert_voo_contar(uuid, integer)', 'execute')"
+      if $P -f "$migracao" >"$tmp/reaplica.log" 2>&1; then nota T13 "depois de desfazer, a mudança aplica de novo" true ""; else nota T13 "depois de desfazer, a mudança aplica de novo" false "$(grep -m1 ERROR "$tmp/reaplica.log")"; fi
+    else
+      nota T13 "o arquivo de desfazer roda duas vezes sem erro" false "$(grep -m1 ERROR "$tmp/desfaz.log")"
+    fi
+  fi
+
   # a criterion with no result is a failed criterion
   for c in $CRITERIOS; do
     [ "$(psql -X -q -At -d "$banco" -c "select count(*) from t.resultado where criterio = '$c'")" = "0" ] && nota "$c" "o critério tem pelo menos um teste com resultado" false "nenhum teste rodou"

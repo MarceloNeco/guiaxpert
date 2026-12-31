@@ -27,4 +27,19 @@ PGHOST=/pasta/do/soquete PGPORT=5432 PGUSER=postgres teste/sql/rodar.sh --prova
 | `teste-volume.sql` | critério P14: 300 mil linhas, menos de 1 segundo |
 | `errado-de-proposito.sql` | versão errada da mudança, para provar que o teste reprova |
 
+## Teto de gasto (ficha `docs/specs/2026-12-31-teto-de-gasto-servicos-pagos.md`)
+
+```bash
+PGHOST=/pasta/do/soquete PGPORT=5432 PGUSER=postgres teste/sql/rodar-teto.sh --prova
+```
+
+| Arquivo | Para que serve |
+| --- | --- |
+| `rodar-teto.sh` | monta o banco, aplica `supabase/2026-12-31-teto-de-gasto.sql` e roda os critérios T1 a T15 (banco ocupado, aplicar duas vezes, corrida com duas sessões, 3 anos de volume, desfazer) |
+| `teste-teto.sql` | um bloco por critério (T1 a T10, T12 e T14) |
+| `teto-errado-de-proposito.sql` | versão errada da mudança, para provar que o teste reprova |
+
+As funções do servidor têm testes próprios em `teste/funcoes/` (banco e serviços de fora de mentira; precisa do Deno):
+`teste/funcoes/rodar.sh`. A tela: `node teste/teto-de-gasto.js`.
+
 Todos os nomes e e-mails dos dados de teste são inventados.

@@ -1,6 +1,6 @@
 // GuiaXpert — estado do voo (dono, 22/Nov/2026): três serviços, um cobrindo o outro.
 // GET /functions/v1/voo-status?voo=G31287&data=2026-11-22   → { status, partida, chegada, fonte }
-// GET /functions/v1/voo-status?teste=airlabs                → { ok } (tela Chaves do serviço)
+// GET /functions/v1/voo-status?teste=airlabs                → { ok } (tela Chaves do serviço; só quem pode usar as chaves; conta no teto)
 // Ordem: AirLabs → AviationStack → AeroDataBox. Sem chave, erro, cota esgotada ou sem dado para a data → o próximo.
 // Chaves no Vault (AIRLABS_KEY, AVIATIONSTACK_KEY, AERODATABOX_KEY), lidas só aqui; o celular nunca vê.
 // Memória curta em guiaxpert_voo_cache (mesmo voo para a família = uma consulta). Nada de nome de pessoa sai daqui.
@@ -23,8 +23,8 @@ async function chave(nome: string): Promise<string> {
   return v;
 }
 // Voo é informação pública (dono, 22/Nov/2026): qualquer pessoa LOGADA no app pode consultar (não precisa ser da equipe).
-// A cota grátis fica protegida pela memória curta e por um limite de consultas novas por pessoa por dia.
-const LIMITE_DIA = 40;
+// A cota grátis fica protegida pela memória curta e pelos tetos do banco (por pessoa e de todos juntos, por dia e por mês).
+const LIMITE_DIA = 40;   // só para a função antiga do banco; quem manda hoje são os números de guiaxpert_tetos
 const cacheUser = new Map<string, { id: string; ate: number }>();
 async function quem(req: Request): Promise<string | null> {
   const auth = req.headers.get("Authorization") || ""; if (!auth.startsWith("Bearer ")) return null;
@@ -35,11 +35,22 @@ async function quem(req: Request): Promise<string | null> {
     cacheUser.set(auth, { id: u.id, ate: Date.now() + 300_000 }); return u.id;
   } catch (_) { return null; }
 }
-async function dentroDoLimite(uid: string): Promise<boolean> {
+// Teto de gasto (por pessoa e de todos juntos, tabela guiaxpert_tetos, serviço "voo"): o banco confere e conta num passo só.
+// Sem resposta clara do banco, não gasta: "indisponivel".
+async function dentroDoLimite(uid: string): Promise<"ok" | "limite" | "indisponivel"> {
   try {
     const r = await fetch(URL_SB + "/rest/v1/rpc/guiaxpert_voo_contar", { method: "POST", headers: { apikey: SRV, Authorization: "Bearer " + SRV, "Content-Type": "application/json" }, body: JSON.stringify({ p_user: uid, p_limite: LIMITE_DIA }) });
-    return !r.ok || (await r.json()) !== false;
-  } catch (_) { return true; }
+    if (!r.ok) return "indisponivel";
+    const j = await r.json();
+    return j === true ? "ok" : j === false ? "limite" : "indisponivel";
+  } catch (_) { return "indisponivel"; }
+}
+// o "Testar" da tela de chaves é só de quem pode usar as chaves do serviço (a equipe e quem ela convidou)
+async function podeUsar(req: Request): Promise<boolean> {
+  try {
+    const r = await fetch(URL_SB + "/rest/v1/rpc/pode_usar_chaves_servico", { method: "POST", headers: { apikey: ANON, Authorization: req.headers.get("Authorization") || "", "Content-Type": "application/json" }, body: "{}" });
+    return r.ok && (await r.json()) === true;
+  } catch (_) { return false; }
 }
 async function comPrazo(u: string, op: RequestInit = {}, ms = 9000) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
@@ -112,7 +123,9 @@ Deno.serve(async (req: Request) => {
   if (teste) {   // a tela de chaves pergunta: o serviço aceitou a chave?
     const nome = teste === "airlabs" ? "AIRLABS_KEY" : teste === "aviationstack" ? "AVIATIONSTACK_KEY" : teste === "aerodatabox" ? "AERODATABOX_KEY" : "";
     if (!nome || !SERVICOS[teste]) return json({ ok: false, erro: "servico" }, 400);
+    if (!(await podeUsar(req))) return json({ ok: false, erro: "sem-acesso" }, 403);
     if (!(await chave(nome))) return json({ ok: false, erro: "sem-chave" });
+    const lt = await dentroDoLimite(uid); if (lt !== "ok") return json({ ok: false, erro: lt });
     try { await SERVICOS[teste]("G31287", new Date().toISOString().slice(0, 10)); return json({ ok: true }); }
     catch (e) { return json({ ok: false, erro: "recusou", detalhe: String(e).slice(0, 200) }); }
   }
@@ -129,7 +142,8 @@ Deno.serve(async (req: Request) => {
   }
   // nenhuma chave cadastrada ainda: avisa (o app mostra o aviso só para o dono)
   if (!(await Promise.all(["AIRLABS_KEY", "AVIATIONSTACK_KEY", "AERODATABOX_KEY"].map(chave))).some(Boolean)) return json({ erro: "sem-chave" }, 503);
-  if (!(await dentroDoLimite(uid))) return c ? json({ ...c.dados, cache: true, velho: true }) : json({ erro: "limite" }, 429);
+  const lim = await dentroDoLimite(uid);
+  if (lim !== "ok") return c ? json({ ...c.dados, cache: true, velho: true }) : json({ erro: lim }, lim === "limite" ? 429 : 503);
   const falhas: string[] = [];
   for (const nome of ["airlabs", "aviationstack", "aerodatabox"]) {
     try {
