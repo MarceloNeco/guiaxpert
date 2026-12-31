@@ -39,6 +39,8 @@ async function abrirApp(ctx, porta) {
 function pronto(p) { return p.waitForFunction(function () { return window.GX && GX.estado && GX.estado.pronto && GX.estado.rota !== 'entrar'; }, null, { timeout: 8000 }).then(function () { return true; }, function () { return false; }); }
 
 async function criarViagem(p, destino) {
+  /* a saudação do assistente abre uma vez, na primeira visita, e pode ficar sobre um botão: fecha no ✕, como a pessoa faz */
+  await p.addLocatorHandler(p.locator('#dgo-aone.dgo-falando .dgo-aone-x'), async function (x) { await x.click(); });
   const prox = async function () { await p.getByRole('button', { name: /^(Próximo|Criar viagem)$/ }).last().click(); await p.waitForTimeout(800); };
   await p.getByRole('button', { name: 'Viagens' }).last().click();
   await p.getByText('＋ Novo').click(); await p.waitForTimeout(600);
