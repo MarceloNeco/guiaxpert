@@ -1,5 +1,5 @@
 // Tests of supabase/functions/ia (criteria F12 and F13). Run: deno run -A teste/funcoes/ia.ts
-import { carregar, cfg, chamadas, confere, deFora, doBanco, fim, limpar, pedir, posicao } from "./comum.ts";
+import { carregar, cfg, chamadas, confere, deFora, doBanco, emAte, fim, limpar, pedir, posicao } from "./comum.ts";
 cfg.chaves = { GEMINI_API_KEY: "gemini-key-of-the-test" };
 const h = await carregar("ia");
 const pergunta = (app: unknown) => ({ app, limite: 300, mensagens: [{ papel: "pessoa", texto: "Responda apenas: ok" }] });
@@ -21,6 +21,14 @@ for (const como of ["erro", "fora"] as const) {
   confere("F13", "o banco falha na conta (" + como + "): responde 502 \"cota-erro\" e não chama a IA", r.status === 502 && r.j.erro === "cota-erro" && deFora().length === 0, "status " + r.status + " " + r.texto.slice(0, 80) + ", fora: " + deFora().length);
   confere("F13", "não pode: mostrar o erro do banco (" + como + ")", !r.texto.includes("SEGREDO-DO-BANCO") && r.j.detalhe === undefined, r.texto.slice(0, 100));
 }
+for (const [v, nome] of [[null, "vazio"], [true, "um sim solto"], ["ok", "um texto"], [[], "uma lista vazia"], [{}, "um objeto vazio"]] as const) {
+  limpar(); cfg.ia = v;
+  r = await pedir(h, "/ia", { corpo: pergunta("guiaxpert") });
+  confere("F13", "o banco devolve algo inesperado (" + nome + "): não chama a IA", r.status !== 200 && deFora().length === 0, "status " + r.status + " " + r.texto.slice(0, 60) + ", fora: " + deFora().length);
+}
+limpar(); cfg.ia = "lento";
+r = await emAte(8000, pedir(h, "/ia", { corpo: pergunta("guiaxpert") }));
+confere("F13", "banco que não responde na conta da cota: desiste em poucos segundos, 502 \"cota-erro\", sem chamar a IA", r.status === 502 && r.j.erro === "cota-erro" && deFora().length === 0, "status " + r.status + " " + r.texto.slice(0, 60) + ", fora: " + deFora().length);
 for (const motivo of ["cota-dia", "cota-mes", "cota", "sem-acesso"]) {
   limpar(); cfg.ia = { ok: false, motivo, restante_dia: 0, restante_mes: 3 };
   r = await pedir(h, "/ia", { corpo: pergunta("guiaxpert") });

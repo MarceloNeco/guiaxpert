@@ -117,3 +117,33 @@ aqui não substitui o limite de gasto no painel do Google Cloud e de cada proved
 - 31/12/2026: ficha escrita. Banco no ar não tocado.
 - 31/12/2026: as quatro funções e as três funções de contagem do banco no ar foram comparadas com o repositório: iguais (em `lugares` muda só a forma de escrever uma faixa de acentos, sem efeito). Critérios A2 e A3 acrescentados antes dos testes.
 - 31/12/2026: testes vermelhos no commit `bf77b1f` (banco 3 ok e 32 FALHOU; funções 22 ok e 37 FALHOU; tela 4 PASSOU e 14 FALHOU). Depois o código: banco 41 ok e 0 FALHOU, com a versão errada reprovada nos 12 critérios certos; funções 59 ok e 0 FALHOU; tela 18 PASSOU e 0 FALHOU; testes que já existiam: privacidade 89 ok, mapa 9 de 9. Volume: 2,19 milhões de linhas, pior pedido 3,7 ms (limite 50). Três avisos de tipo nas funções já existiam antes (ajudante `chave`) e ficaram como estavam. Banco no ar, funções no ar e app publicado: não tocados.
+
+## Depois da revisão independente (31/12/2026)
+
+Uma conversa nova, sem o contexto de quem construiu, revisou a fatia e provou 5 falhas. Cada uma virou teste vermelho antes
+do conserto. O que muda nos critérios:
+
+| # | Dado | Quando | Então | Não pode |
+|---|---|---|---|---|
+| T5 (muda) | um serviço aberto a toda conta logada (o voo) | uma conta chama a porta direto, sem passar pela função do servidor | é recusada com "sem-acesso"; quem conta esse serviço é só o servidor | três ou quatro contas esgotarem o teto de todos sem consultar voo nenhum |
+| T8 (soma) | o teto de todos na IA foi atingido, ou o teto do mês da pessoa | a pessoa pede | recusa "cota-dia" ou "cota-mes", conforme o período | dizer só "cota", sem o período |
+| T13 (soma) | o dono desligou um serviço na tabela | o arquivo é aplicado de novo | aplica, e o serviço continua desligado | o arquivo recusar por causa do serviço desligado |
+| F2, F5, F7 (somam) | o teto atingido é o do mês | a função recusa | a resposta traz `periodo: "mes"` (ou `"dia"`) | o app não saber qual teto foi |
+| F3, F5, F9, F13 (somam) | o banco aceita a ligação e não responde | a função confere o teto | desiste em 5 segundos e responde "indisponivel" (na IA, "cota-erro"), sem chamar o serviço pago | a pessoa ficar esperando sem resposta |
+| A1 (soma) | o teto atingido é o do mês | a pessoa procura no Google | vê "Limite de buscas do mês. Volta dia 1º." (PT e EN) | prometer "Amanhã volta" |
+| A3 (soma) | o teto atingido é o do mês | o dono toca em "Testar" | vê "Limite do mês atingido. Teste no mês que vem." (PT e EN) | prometer "Teste amanhã" |
+| V1 | algum arquivo que o celular baixa mudou | a fatia vai ser publicada | a versão é nova e igual em `js/app.js`, `sw.js` e `versoes.json`, com as Novidades em PT e EN | publicar com a versão antiga: o celular que já tem o app não recebe a mudança |
+
+Testes que faltavam e entraram (o código já estava certo, mas nenhum teste pegaria o erro): teto de todos na IA pelo contador
+que a função no ar chama; voo desligado; duas pessoas diferentes no último lugar do teto de todos; virada do mês no teto de
+todos; só a chave do Foursquare; resposta inesperada do banco na IA; o dia e o mês contados sempre em Brasília.
+
+Decisões do construtor, a mais:
+6. Com o teto atingido, a busca de lugares responde "limite" e não devolve nem a base aberta. O app já tem a busca aberta
+   dele e segue funcionando. O dono pode pedir o contrário.
+7. Quem cria várias contas ainda consegue esgotar o teto de voo de todos por um dia, consultando voos diferentes pela função.
+   O teto protege o dinheiro, não a disponibilidade. Fica em "Fora desta versão": limite de contas novas é da plataforma.
+8. A função `ia` deixou de ler `IA_LIMITE_DIA` e `IA_LIMITE_MES`: quem manda são os números da tabela.
+
+Fora desta versão, a mais: o aviso do assistente no teto do mês ainda diz "Amanhã volta" (texto antigo, `astCota`).
+

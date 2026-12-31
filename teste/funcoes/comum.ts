@@ -21,8 +21,10 @@ export const deFora = () => chamadas.filter((c) => c.tipo === "fora");
 export const posicao = (f: (c: Chamada) => boolean) => chamadas.findIndex(f);
 
 const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
-function deResposta(v: any) {
+function deResposta(v: any, sinal?: AbortSignal | null): Response | Promise<Response> {
   if (v === "fora") throw new TypeError("network down (test)");
+  // "lento": the database accepts the connection and never answers; only the caller's own time limit ends the wait
+  if (v === "lento") return new Promise((_, falha) => { sinal?.addEventListener("abort", () => falha(new DOMException("aborted", "AbortError"))); });
   if (v === "erro") return resp({ message: "SEGREDO-DO-BANCO relation x does not exist" }, 500);
   return resp(v);
 }
@@ -40,9 +42,9 @@ globalThis.fetch = (async (entrada: any, init?: any) => {
     const nome = url.split("/rpc/")[1].split("?")[0]; anota("banco", nome);
     if (nome === "chave_servico") return resp(cfg.chaves[corpo?.p_nome] || null);
     if (nome === "pode_usar_chaves_servico") return resp(cfg.pode);
-    if (nome === "guiaxpert_gastar") return deResposta(cfg.gastar);
-    if (nome === "guiaxpert_voo_contar") return deResposta(cfg.vooContar);
-    if (nome === "ia_consumir") return deResposta(cfg.ia);
+    if (nome === "guiaxpert_gastar") return deResposta(cfg.gastar, init?.signal);
+    if (nome === "guiaxpert_voo_contar") return deResposta(cfg.vooContar, init?.signal);
+    if (nome === "ia_consumir") return deResposta(cfg.ia, init?.signal);
     if (nome === "buscar_lugares_abertos") return cfg.abertos ? resp(cfg.abertos) : resp({ message: "x" }, 500);
     throw new Error("test: unexpected database function " + nome);
   }
@@ -83,6 +85,13 @@ export async function pedir(h: (req: Request) => Promise<Response>, caminho: str
   catch (e) { return { status: 0, j: {} as any, texto: "a função deixou escapar um erro: " + String(e).slice(0, 80) }; }
   const texto = await r.text(); let j: any = null; try { j = JSON.parse(texto); } catch (_) { /* not JSON */ }
   return { status: r.status, j: j || {}, texto };
+}
+
+// waits for an answer at most ms; a function that hangs counts as "no answer"
+export async function emAte(ms: number, p: Promise<{ status: number; j: any; texto: string }>) {
+  let relogio: number | undefined;
+  const r = await Promise.race([p, new Promise<{ status: number; j: any; texto: string }>((ok) => { relogio = setTimeout(() => ok({ status: -1, j: {}, texto: "sem resposta em " + ms / 1000 + " s" }), ms); })]);
+  clearTimeout(relogio); return r;
 }
 
 let ok = 0, falhou = 0;

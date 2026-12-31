@@ -90,6 +90,16 @@ SQL
       else
         nota T13 "aplicar de novo não dá erro" false "$(grep -m1 ERROR "$tmp/aplica2.log")"
       fi
+      # the owner switches a service off; applying the file again must still work, and keep it off
+      for desligado in ia voo; do
+        psql -X -q -d "$banco" -c "update public.guiaxpert_tetos set ativo = false where servico = '$desligado'" >/dev/null 2>&1
+        if $P -f "$migracao" >"$tmp/aplica3.log" 2>&1 && [ "$(psql -X -q -At -d "$banco" -c "select ativo from public.guiaxpert_tetos where servico = '$desligado'")" = "f" ]; then nota T13 "com o serviço $desligado desligado pelo dono, aplicar de novo funciona e ele continua desligado" true ""; else nota T13 "com o serviço $desligado desligado pelo dono, aplicar de novo funciona e ele continua desligado" false "$(grep -m1 ERROR "$tmp/aplica3.log")"; fi
+        psql -X -q -d "$banco" -c "update public.guiaxpert_tetos set ativo = true where servico = '$desligado'" >/dev/null 2>&1
+      done
+      # the day and the month are Brasília's, everywhere in the file: no other clock may appear
+      local relogios; relogios=$(grep -v '^ *--' "$migracao" | grep -c -i -E "current_date|current_timestamp|localtimestamp|now\(\)::date|at time zone '(UTC|GMT|America/[A-RT-Z]|America/S[b-z]|Europe|Asia|US/)" )
+      local brasilia; brasilia=$(grep -v '^ *--' "$migracao" | grep -c "at time zone 'America/Sao_Paulo'")
+      if [ "$relogios" = "0" ] && [ "$brasilia" -ge 3 ]; then nota T1 "o dia e o mês são sempre os de Brasília (nenhum outro relógio no arquivo)" true ""; else nota T1 "o dia e o mês são sempre os de Brasília (nenhum outro relógio no arquivo)" false "outros relógios: $relogios; Brasília: $brasilia"; fi
       if node teste/sql-grants.js "$migracao" >"$tmp/grants.log" 2>&1; then nota T13 "o verificador de permissões aprova o arquivo" true ""; else nota T13 "o verificador de permissões aprova o arquivo" false "$(grep -m1 -i -E 'sem grant|falta|reprov' "$tmp/grants.log")"; fi
     else
       nota T13 "o arquivo da mudança aplica sem erro" false "$(grep -m1 ERROR "$tmp/aplica1.log")"; aplicou=0
@@ -100,10 +110,10 @@ SQL
 
   # T11: two requests of the same person at the same instant, one left before the ceiling. Session A spends and
   # holds its transaction for 1.5 s; session B asks half a second in. Exactly one may pass.
-  psql -X -q -d "$banco" -c "insert into public.guiaxpert_tetos (servico, quem, por_pessoa_dia, por_pessoa_mes, total_dia, total_mes) values ('t-corrida', 'logado', 1, 100, 100, 1000)" >/dev/null 2>&1
+  psql -X -q -d "$banco" -c "insert into public.guiaxpert_tetos (servico, quem, por_pessoa_dia, por_pessoa_mes, total_dia, total_mes) values ('t-corrida', 'chaves', 1, 100, 100, 1000), ('t-corrida-geral', 'chaves', 5, 100, 1, 1000)" >/dev/null 2>&1
   psql -X -q -At -d "$banco" >"$tmp/corrida-a.txt" 2>&1 <<'SQL' &
 begin;
-select set_config('request.jwt.claim.sub', t.f()::text, true);
+select set_config('request.jwt.claim.sub', t.a()::text, true);
 set local role authenticated;
 select public.guiaxpert_gastar('t-corrida') ->> 'ok';
 reset role;
@@ -113,7 +123,7 @@ SQL
   sleep 0.5
   psql -X -q -At -d "$banco" >"$tmp/corrida-b.txt" 2>&1 <<'SQL'
 begin;
-select set_config('request.jwt.claim.sub', t.f()::text, true);
+select set_config('request.jwt.claim.sub', t.a()::text, true);
 set local role authenticated;
 select public.guiaxpert_gastar('t-corrida') ->> 'ok';
 commit;
@@ -123,6 +133,27 @@ SQL
   local recusados; recusados=$(cat "$tmp/corrida-a.txt" "$tmp/corrida-b.txt" | grep -c '^false$')
   if [ "$passaram" = "1" ] && [ "$recusados" = "1" ]; then nota T11 "dois pedidos no mesmo instante, faltando 1 para o teto: um passa e o outro é recusado" true ""; else nota T11 "dois pedidos no mesmo instante, faltando 1 para o teto: um passa e o outro é recusado" false "passaram=$passaram recusados=$recusados"; fi
   confere T11 "depois da corrida, o banco tem 1 pedido contado, não 2" "select coalesce(sum(n), 0) = 1 from public.guiaxpert_uso_servico where servico = 't-corrida'"
+  # the same, with two DIFFERENT people and one place left in the ceiling of everybody together (Ana and Davi may both spend the keys)
+  psql -X -q -At -d "$banco" >"$tmp/corrida-c.txt" 2>&1 <<'SQL' &
+begin;
+select set_config('request.jwt.claim.sub', t.a()::text, true);
+set local role authenticated;
+select public.guiaxpert_gastar('t-corrida-geral') ->> 'ok';
+reset role;
+select pg_sleep(1.5);
+commit;
+SQL
+  sleep 0.5
+  psql -X -q -At -d "$banco" >"$tmp/corrida-d.txt" 2>&1 <<'SQL'
+begin;
+select set_config('request.jwt.claim.sub', t.d()::text, true);
+set local role authenticated;
+select public.guiaxpert_gastar('t-corrida-geral') ->> 'ok';
+commit;
+SQL
+  wait
+  passaram=$(cat "$tmp/corrida-c.txt" "$tmp/corrida-d.txt" | grep -c '^true$'); recusados=$(cat "$tmp/corrida-c.txt" "$tmp/corrida-d.txt" | grep -c '^false$')
+  if [ "$passaram" = "1" ] && [ "$recusados" = "1" ]; then nota T11 "duas pessoas diferentes no mesmo instante, faltando 1 para o teto de todos: só uma passa" true ""; else nota T11 "duas pessoas diferentes no mesmo instante, faltando 1 para o teto de todos: só uma passa" false "passaram=$passaram recusados=$recusados"; fi
 
   # T15: three years of use (500 accounts, 4 services, every day) and one more request
   psql -X -q -d "$banco" >"$tmp/volume.log" 2>&1 <<'SQL'
@@ -139,7 +170,7 @@ begin
   for i in 1..20 loop
     perform set_config('request.jwt.claim.sub', md5('vol-' || (i * 7))::text, true);
     t0 := clock_timestamp();
-    r := public.guiaxpert_gastar('v-' || (1 + i % 4));
+    r := public._guiaxpert_gastar('v-' || (1 + i % 4), md5('vol-' || (i * 7))::uuid);
     ms := extract(epoch from clock_timestamp() - t0) * 1000;
     if ms > pior then pior := ms; end if;
     if not (r ->> 'ok')::boolean then raise exception 'pedido de volume recusado: %', r; end if;

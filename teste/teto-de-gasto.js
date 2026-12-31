@@ -43,8 +43,8 @@ async function abrirApp(nav, porta, lingua) {
   const res = [];
   function conferir(id, ok, detalhe) { res.push(!!ok); console.log((ok ? 'PASSOU ' : 'FALHOU ') + id + ' · ' + detalhe); }
   const TXT = {
-    pt: { botao: 'Procurar no Google', limite: 'Limite de buscas de hoje. Amanhã volta.', agora: 'Não deu agora. Tente de novo.', desligada: 'ainda não está ligada', osm: 'OpenStreetMap', teste: 'Limite de hoje atingido. Teste amanhã.', recusou: 'recusou' },
-    en: { botao: 'Search on Google', limite: 'Today\'s search limit reached. Back tomorrow.', agora: 'That didn\'t work. Try again.', desligada: 'not enabled', osm: 'OpenStreetMap', teste: 'Today\'s limit reached. Test tomorrow.', recusou: 'rejected' }
+    pt: { botao: 'Procurar no Google', mes: 'Limite de buscas do mês. Volta dia 1º.', testeMes: 'Limite do mês atingido. Teste no mês que vem.', amanha: 'Amanhã', limite: 'Limite de buscas de hoje. Amanhã volta.', agora: 'Não deu agora. Tente de novo.', desligada: 'ainda não está ligada', osm: 'OpenStreetMap', teste: 'Limite de hoje atingido. Teste amanhã.', recusou: 'recusou' },
+    en: { botao: 'Search on Google', mes: 'This month\'s search limit reached. Back on the 1st.', testeMes: 'This month\'s limit reached. Test next month.', amanha: 'omorrow', limite: 'Today\'s search limit reached. Back tomorrow.', agora: 'That didn\'t work. Try again.', desligada: 'not enabled', osm: 'OpenStreetMap', teste: 'Today\'s limit reached. Test tomorrow.', recusou: 'rejected' }
   };
   for (const lg of ['pt', 'en']) {
     const t = TXT[lg];
@@ -72,6 +72,12 @@ async function abrirApp(nav, porta, lingua) {
       await p.reload(); await p.waitForTimeout(2000);
       await p.evaluate(function (l) { window.Conta.sessao = function () { return { email: 'ana@teste.example' }; }; window.Conta.token = function () { return Promise.resolve('token-de-teste'); }; window.GX.estado.idioma = l; if (window.DGO && window.DGO.trocarIdioma) window.DGO.trocarIdioma(l); }, lg);
 
+      resposta.status = 429; resposta.corpo = { erro: 'limite', periodo: 'mes' };
+      tela = await procurar();
+      conferir('A1-mes-' + lg, tela.indexOf(t.mes) >= 0 && tela.indexOf(t.amanha) < 0, 'teto do mês atingido: a pessoa vê ' + JSON.stringify(tela.replace(/\s+/g, ' ').slice(0, 110)));
+      await p.reload(); await p.waitForTimeout(2000);
+      await p.evaluate(function (l) { window.Conta.sessao = function () { return { email: 'ana@teste.example' }; }; window.Conta.token = function () { return Promise.resolve('token-de-teste'); }; window.GX.estado.idioma = l; if (window.DGO && window.DGO.trocarIdioma) window.DGO.trocarIdioma(l); }, lg);
+
       resposta.status = 503; resposta.corpo = { erro: 'indisponivel' };
       tela = await procurar();
       conferir('A2-' + lg, tela.indexOf(t.agora) >= 0 && tela.indexOf(t.desligada) < 0, 'servidor sem conseguir conferir: a pessoa vê ' + JSON.stringify(tela.replace(/\s+/g, ' ').slice(0, 110)));
@@ -89,6 +95,9 @@ async function abrirApp(nav, porta, lingua) {
         const x = await p.evaluate(function (s) { return window.GX.testarChave ? window.GX.testarChave(s) : { msg: '(o app não deixa testar esta função)' }; }, sv);
         conferir('A3-' + sv.teste + '-' + lg, x.msg === t.teste && String(x.msg).indexOf(t.recusou) < 0, 'teste da chave com teto atingido: ' + JSON.stringify(String(x.msg).slice(0, 90)));
       }
+      resposta.status = 200; resposta.corpo = { ok: false, erro: 'limite', periodo: 'mes' };
+      const xm = await p.evaluate(function () { return window.GX.testarChave ? window.GX.testarChave({ teste: 'foursquare', titulo: 'chv_foursquare' }) : { msg: '' }; });
+      conferir('A3-mes-' + lg, xm.msg === t.testeMes, 'teste da chave com o teto do mês atingido: ' + JSON.stringify(String(xm.msg).slice(0, 90)));
       resposta.status = 429; resposta.corpo = { erro: 'limite' };
       const g = await p.evaluate(function () { return window.GX.testarChave ? window.GX.testarChave({ teste: 'google', titulo: 'chv_google' }) : { msg: '(o app não deixa testar esta função)' }; });
       conferir('A3-google-' + lg, g.msg === t.teste, 'teste da chave do Google com teto atingido: ' + JSON.stringify(String(g.msg).slice(0, 90)));

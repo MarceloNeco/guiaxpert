@@ -1,5 +1,5 @@
 // Tests of supabase/functions/voo-status (criteria F8 to F11). Run: deno run -A teste/funcoes/voo-status.ts
-import { carregar, cfg, chamadas, confere, deFora, doBanco, fim, limpar, pedir, posicao } from "./comum.ts";
+import { carregar, cfg, chamadas, confere, deFora, doBanco, emAte, fim, limpar, pedir, posicao } from "./comum.ts";
 cfg.chaves = { AIRLABS_KEY: "airlabs-key-of-the-test", AVIATIONSTACK_KEY: "as-key-of-the-test", AERODATABOX_KEY: "adb-key-of-the-test" };
 const h = await carregar("voo-status");
 const consulta = "/voo-status?voo=G31287&data=" + cfg.hoje;
@@ -21,6 +21,10 @@ for (const [como, nome, status, erro] of [[false, "teto atingido", 429, "limite"
   r = await pedir(h, consulta);
   confere("F9", nome + ", com resposta guardada antiga: devolve a antiga marcada como velha e não chama serviço de voo", r.status === 200 && r.j.velho === true && r.j.status === "programado" && deFora().length === 0, "status " + r.status + " " + r.texto.slice(0, 80) + ", fora: " + deFora().length);
 }
+
+limpar(); cfg.cache = []; cfg.vooContar = "lento";
+r = await emAte(8000, pedir(h, consulta));
+confere("F9", "banco que não responde na conta do teto: desiste em poucos segundos, 503 \"indisponivel\", sem chamar serviço de voo", r.status === 503 && r.j.erro === "indisponivel" && deFora().length === 0, "status " + r.status + " " + r.texto.slice(0, 60) + ", fora: " + deFora().length);
 
 limpar(); cfg.cache = []; cfg.vooContar = true; cfg.pode = false;
 r = await pedir(h, "/voo-status?teste=airlabs");

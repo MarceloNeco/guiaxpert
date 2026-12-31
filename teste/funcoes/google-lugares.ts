@@ -1,5 +1,5 @@
 // Tests of supabase/functions/google-lugares (criteria F1 to F4). Run: deno run -A teste/funcoes/google-lugares.ts
-import { carregar, cfg, chamadas, confere, deFora, doBanco, fim, limpar, pedir, posicao } from "./comum.ts";
+import { carregar, cfg, chamadas, confere, deFora, doBanco, emAte, fim, limpar, pedir, posicao } from "./comum.ts";
 cfg.chaves = { GOOGLE_PLACES_KEY: "key-of-the-test" };
 const h = await carregar("google-lugares");
 
@@ -15,6 +15,14 @@ for (const motivo of ["limite-pessoa", "limite-geral"]) {
   r = await pedir(h, "/google-lugares?q=boteco");
   confere("F2", "teto atingido (" + motivo + "): responde 429 com erro \"limite\" e não chama o Google", r.status === 429 && r.j.erro === "limite" && deFora().length === 0, "status " + r.status + " " + r.texto.slice(0, 80) + ", pedidos ao Google: " + deFora().length);
 }
+for (const [motivo, periodo] of [["limite-pessoa", "dia"], ["limite-pessoa", "mes"], ["limite-geral", "mes"]]) {
+  limpar(); cfg.gastar = { ok: false, motivo, periodo, restante_dia: 3, restante_mes: 0 };
+  r = await pedir(h, "/google-lugares?q=boteco");
+  confere("F2", "teto atingido (" + motivo + ", " + periodo + "): a resposta diz se é o teto do dia ou do mês", r.status === 429 && r.j.erro === "limite" && r.j.periodo === periodo, "status " + r.status + " " + r.texto.slice(0, 80));
+}
+limpar(); cfg.gastar = "lento";
+r = await emAte(8000, pedir(h, "/google-lugares?q=boteco"));
+confere("F3", "banco que não responde na conta do teto: a função desiste em poucos segundos, responde 503 \"indisponivel\" e não chama o Google", r.status === 503 && r.j.erro === "indisponivel" && deFora().length === 0, "status " + r.status + " " + r.texto.slice(0, 60) + ", pedidos ao Google: " + deFora().length);
 limpar(); cfg.gastar = { ok: false, motivo: "sem-acesso" };
 r = await pedir(h, "/google-lugares?q=boteco");
 confere("F2", "a porta diz sem-acesso: responde 403 e não chama o Google", r.status === 403 && r.j.erro === "sem-acesso" && deFora().length === 0, "status " + r.status + ", pedidos ao Google: " + deFora().length);

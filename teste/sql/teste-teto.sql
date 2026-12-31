@@ -24,6 +24,8 @@ create function t.gasta(p_uid uuid, p_servico text) returns jsonb language sql a
   select t.como('authenticated', p_uid, 'x@teste.example', format('select public.guiaxpert_gastar(%L)::text', p_servico))::jsonb $$;
 create function t.usado(p_uid uuid, p_servico text) returns int language sql as $$
   select coalesce(sum(n), 0)::int from public.guiaxpert_uso_servico where servico = p_servico and (p_uid is null or user_id = p_uid) $$;
+create function t.servidor_gasta(p_uid uuid, p_servico text) returns jsonb language sql as $$
+  select t.como('service_role', null, null, format('select public._guiaxpert_gastar(%L, %L::uuid)::text', p_servico, p_uid))::jsonb $$;
 create function t.hoje() returns date language sql stable as $$ select (now() at time zone 'America/Sao_Paulo')::date $$;
 
 -- ============ T1: inside the ceilings → ok, counts 1, says what is left
@@ -64,6 +66,14 @@ insert into t.memo (k, v) values ('t3m-d', t.gasta(t.d(), 't-geral-mes')::text);
 select t.confere('T3', 'teto geral do mês: o 5º pedido, de qualquer pessoa, é recusado com "limite-geral" do mês', $$
   select (select (v::jsonb) ->> 'motivo' = 'limite-geral' and (v::jsonb) ->> 'periodo' = 'mes' from t.memo where k = 't3m-d') and t.usado(null, 't-geral-mes') = 4 $$);
 
+insert into public.guiaxpert_uso_servico (servico, dia, user_id, n)
+  values ('t-geral-mes', (date_trunc('month', t.hoje()) - interval '1 day')::date, t.e(), 500), ('t-mes', (date_trunc('month', t.hoje()) - interval '1 day')::date, t.d(), 2);
+select t.confere('T3', 'o uso de todos no mês passado não entra no teto geral deste mês (o 5º pedido segue recusado por este mês, e outro serviço com folga passa)', $$
+  select t.gasta(t.d(), 't-geral-mes') ->> 'motivo' = 'limite-geral' and t.gasta(t.d(), 't-mes') ->> 'ok' = 'true' and t.gasta(t.d(), 't-mes') ->> 'restante_mes' = '1' $$);
+insert into public.guiaxpert_tetos (servico, quem, por_pessoa_dia, por_pessoa_mes, total_dia, total_mes) values ('t-geral-virada', 'chaves', 50, 500, 100, 10);
+insert into public.guiaxpert_uso_servico (servico, dia, user_id, n) values ('t-geral-virada', (date_trunc('month', t.hoje()) - interval '1 day')::date, t.e(), 10);
+select t.confere('T3', 'teto geral do mês: 10 pedidos de outra pessoa no mês passado não fecham este mês', $$ select t.gasta(t.a(), 't-geral-virada') ->> 'ok' = 'true' $$);
+
 -- ============ T4 and T5: who may spend
 insert into t.memo (k, v) values ('t4-caio', t.gasta(t.c(), 't-acesso')::text), ('t4-hugo', t.gasta(t.h(), 't-acesso')::text);
 select t.confere('T4', 'conta sem ligação com a equipe: recusada com "sem-acesso", sem contar', $$
@@ -73,12 +83,15 @@ select t.confere('T4', 'a regra de quem pode é a mesma de pode_usar_chaves_serv
   select bool_and((t.gasta(u, 't-acesso') ->> 'motivo' is distinct from 'sem-acesso')
                   = (t.como('authenticated', u, 'x@teste.example', 'select public.pode_usar_chaves_servico()::text') = 'true'))
     from unnest(array[t.a(), t.b(), t.c(), t.d(), t.e(), t.f(), t.h()]) u $$);
-select t.confere('T5', 'serviço aberto a toda conta logada: a conta sem ligação com a equipe passa e é contada', $$
-  select t.gasta(t.c(), 't-logado') ->> 'ok' = 'true' and t.usado(t.c(), 't-logado') = 1 $$);
+select t.confere('T5', 'serviço aberto a toda conta logada: o servidor conta para a conta sem ligação com a equipe', $$
+  select t.servidor_gasta(t.c(), 't-logado') ->> 'ok' = 'true' and t.usado(t.c(), 't-logado') = 1 $$);
+select t.confere('T5', 'não pode: conta logada gastar direto o teto de um serviço que só o servidor conta (ela derrubaria o serviço de todos sem usar nada)', $$
+  select t.gasta(t.c(), 't-logado') = '{"ok": false, "motivo": "sem-acesso"}'::jsonb and t.gasta(t.a(), 't-logado') = '{"ok": false, "motivo": "sem-acesso"}'::jsonb
+     and t.gasta(t.c(), 'voo') = '{"ok": false, "motivo": "sem-acesso"}'::jsonb and t.usado(t.c(), 't-logado') = 1 and t.usado(null, 'voo') = 0 $$);
 
 -- ============ T6: nobody without a login; the inner function is not callable by people
 select t.confere('T6', 'visitante sem login não consegue chamar a porta', $$
-  select t.como('anon', null, null, $q$ select public.guiaxpert_gastar('t-logado')::text $q$) = 'ERRO 42501' $$);
+  select t.como('anon', null, null, $q$ select public.guiaxpert_gastar('t-acesso')::text $q$) = 'ERRO 42501' $$);
 select t.confere('T6', 'a função de dentro não é chamável por visitante nem por conta logada', $$
   select t.como('anon', null, null, $q$ select public._guiaxpert_gastar('t-logado', t.a())::text $q$) = 'ERRO 42501'
      and t.como('authenticated', t.c(), 'c@teste.example', $q$ select public._guiaxpert_gastar('t-acesso', t.a())::text $q$) = 'ERRO 42501' $$);
@@ -117,6 +130,20 @@ select t.confere('T10', 'IA: conta sem ligação com a equipe é recusada por ia
 select t.confere('T10', 'visitante sem login não chama ia_consumir', $$
   select t.como('anon', null, null, $q$ select public.ia_consumir('guiaxpert', 60, 900)::text $q$) = 'ERRO 42501' $$);
 
+insert into public.guiaxpert_uso_servico (servico, dia, user_id, n) values ('ia', t.hoje(), t.e(), 240);
+insert into t.memo (k, v) values ('t8-geral', t.como('authenticated', t.a(), 'a@teste.example', $q$ select public.ia_consumir('guiaxpert', 60, 900)::text $q$));
+select t.confere('T8', 'IA: com o teto de todos no dia atingido por outras pessoas, quem ainda tem cota própria é recusado ("cota-dia"), sem contar', $$
+  select (select (v::jsonb) ->> 'ok' = 'false' and (v::jsonb) ->> 'motivo' = 'cota-dia' from t.memo where k = 't8-geral')
+     and t.usado(t.a(), 'ia') = 0 and (select coalesce(sum(chamadas), 0) = 0 from public.ia_uso where user_id = t.a()) $$);
+update public.guiaxpert_uso_servico set dia = t.hoje() - 1 where servico = 'ia' and dia = t.hoje() and date_trunc('month', t.hoje() - 1) = date_trunc('month', t.hoje());
+update public.guiaxpert_tetos set por_pessoa_mes = 60, total_dia = 100000 where servico = 'ia';
+insert into t.memo (k, v) values ('t8-mes', t.como('authenticated', t.b(), 'b@teste.example', $q$ select public.ia_consumir('guiaxpert', 60, 900)::text $q$));
+select t.confere('T8', 'IA: no teto do mês da pessoa, a recusa diz "cota-mes" (para o app não prometer que amanhã volta)', $$
+  select date_trunc('month', t.hoje() - 1) <> date_trunc('month', t.hoje())
+      or (select (v::jsonb) ->> 'ok' = 'false' and (v::jsonb) ->> 'motivo' = 'cota-mes' from t.memo where k = 't8-mes') $$);
+update public.guiaxpert_tetos set por_pessoa_mes = 900, total_dia = 300 where servico = 'ia';
+update public.guiaxpert_uso_servico set dia = t.hoje() where servico = 'ia' and dia = t.hoje() - 1;
+
 -- ============ T9: the flight counter of today (guiaxpert_voo_contar) goes through the gate
 select t.confere('T9', 'voo: o servidor conta para qualquer conta e recebe "sim"', $$
   select t.como('service_role', null, null, $q$ select public.guiaxpert_voo_contar(t.c(), 40)::text $q$) = 'true' and t.usado(t.c(), 'voo') = 1 $$);
@@ -128,6 +155,12 @@ select t.confere('T9', 'voo: o teto que vale é o da tabela, não o número que 
 select t.confere('T9', 'não pode: conta logada ou visitante chamar o contador de voo', $$
   select t.como('authenticated', t.c(), 'c@teste.example', $q$ select public.guiaxpert_voo_contar(t.c(), 40)::text $q$) = 'ERRO 42501'
      and t.como('anon', null, null, $q$ select public.guiaxpert_voo_contar(t.c(), 40)::text $q$) = 'ERRO 42501' $$);
+
+delete from public.guiaxpert_uso_servico where servico = 'voo';
+update public.guiaxpert_tetos set ativo = false where servico = 'voo';
+select t.confere('T9', 'voo desligado: o contador de voo responde "não" e não conta', $$
+  select t.como('service_role', null, null, $q$ select public.guiaxpert_voo_contar(t.c(), 40)::text $q$) = 'false' and t.usado(null, 'voo') = 0 $$);
+update public.guiaxpert_tetos set ativo = true where servico = 'voo';
 
 -- ============ T12: the two tables are for the server only
 select t.confere('T12', 'conta logada e visitante não leem nem mudam as tabelas de tetos e de uso', $$
