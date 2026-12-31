@@ -523,6 +523,8 @@
   /* "Atualizar agora": pede a versão nova ao service worker e só recarrega quando ela está INTEIRA no celular.
      NUNCA apaga a cópia guardada antes (21/Nov/2026: apagar e baixar com sinal fraco deixava o app sem abrir no modo avião). */
   var swAoAbrir = navigator.serviceWorker && navigator.serviceWorker.controller;
+  /* primeira visita: a página veio da internet e a cópia dela só fica pronta depois */
+  if (navigator.serviceWorker && !swAoAbrir) navigator.serviceWorker.ready.then(function (reg) { swAoAbrir = reg.active; });
   function atualizarAgora() {
     if (!navigator.onLine) { avisar(T('semInternet')); return; }
     avisar(T('atualizando'));
