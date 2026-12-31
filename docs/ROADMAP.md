@@ -76,7 +76,7 @@ novo (dados abertos: OpenStreetMap, Wikidata, Wikivoyage), a avaliar com o teste
 
 ## Teste da jornada do roteiro (Claude in Chrome, 12/Nov/2026)
 
-Lista da Roberta (bloco de notas) refeita dentro do app. **Feito na 1.5.47:** desfazer ao tirar item; mudar item de dia;
+Lista da família (bloco de notas) refeita dentro do app. **Feito na 1.5.47:** desfazer ao tirar item; mudar item de dia;
 nome, cópia e apagar da opção ("✎ Esta opção"); opção nova pede nome e abre; hora 24h; links clicáveis na observação
 (app, página e PDF); busca tolerante a erro e apelidos; busca na internet presa à região da viagem ("ver longe" sob
 pedido); cadastro de lugar sem cair em Portugal, com marcar no mapa, site e editar; "Ideias da viagem" (⭐ + guardados,

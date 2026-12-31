@@ -31,7 +31,7 @@ Ninguém recebe a chave. A regra decide só quem **gasta** dela:
 | Quem | Usa as chaves do serviço? |
 |---|---|
 | Você e a equipe (dono/admin) | Sim |
-| Quem você convidou para uma viagem sua (ex.: Roberta em Gramado) | Sim, em todo o app |
+| Quem você convidou para uma viagem sua (ex.: Ana em Gramado) | Sim, em todo o app |
 | Outra família que usa o app com conta própria | **Não.** O ✦ IA pede que ela cadastre a própria chave de IA; a busca segue com OpenStreetMap. |
 
 A regra está no banco (`pode_usar_chaves_servico`) e as funções do servidor conferem a cada pedido.

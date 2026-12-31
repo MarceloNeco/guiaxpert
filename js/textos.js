@@ -127,7 +127,7 @@ window.TEXTOS = (function () {
     itemTirado: ['Tirei "{t}" do roteiro.', 'Removed "{t}" from the itinerary.'], desfazer: ['Desfazer', 'Undo'], itemVoltou: ['Pronto, voltou para o roteiro.', 'Done, it’s back.'],
     itemMudouDia: ['Passou para {dia}.', 'Moved to {dia}.'],
     estaOpcao: ['Esta opção', 'This option'], salvarNome: ['Salvar o nome', 'Save name'], nomeDaOpcao: ['Nome da opção', 'Option name'],
-    nomeDaOpcaoDica: ['Dê um nome fácil de reconhecer, ex.: "Roteiro da Roberta".', 'Pick a name you’ll recognise, e.g. "Anna’s plan".'],
+    nomeDaOpcaoDica: ['Dê um nome fácil de reconhecer, ex.: "Roteiro da Ana".', 'Pick a name you’ll recognise, e.g. "Anna’s plan".'],
     opcaoProntaDica: ['Roteiro pronto do guia. Faça uma cópia para ajustar.', 'Ready-made plan. Copy it to adjust.'],
     duplicarOpcao: ['Fazer uma cópia para ajustar', 'Make a copy to adjust'], copiaDe: ['Cópia de {nome}', 'Copy of {nome}'],
     criarOpcao: ['Criar', 'Create'],

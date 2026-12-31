@@ -4,7 +4,7 @@ Pedido: **não desenvolver agora**. Análise e teste intenso marcados para **qui
 
 Insumos no Drive: https://drive.google.com/drive/folders/14hhTlMXtLo9qWZiyoHMdrtT94S_KFRaO?usp=drive_link
 - print da tela de Reservas que não funciona;
-- 4 prints do check-in online (cartões de embarque com QR) que a Roberta tirou no celular;
+- 4 prints do check-in online (cartões de embarque com QR) que uma pessoa da família tirou no celular;
 - 4 fotos que o dono tirou da tela do computador mostrando esses prints (simulam o escaneamento pela câmera do celular, não arquivo direto).
 
 ## O que está errado

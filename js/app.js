@@ -4517,7 +4517,7 @@
   }
   /* "Adulto (+13 anos), Adulto (+13 anos), Criança…" → "2 adultos · 2 crianças · 1 melhor idade"; nomes de pessoas ficam como estão */
   /* pessoas DIFERENTES de um grupo (dono, 22/Nov/2026: "6 passagens sendo que são 5"): a reserva da família
-     ("Marcelo, Roberta, Lara e Júlia", do e-mail) e os cartões de embarque de cada um são as mesmas pessoas.
+     ("Pedro, Ana, Bia e Caio", do e-mail) e os cartões de embarque de cada um são as mesmas pessoas.
      Compara pelo primeiro nome, sem acento; fica o nome mais completo. Categorias ("Adulto (+13)") não são pessoas. */
   function pessoasDistintas(cs) {
     var porNome = {}, ordem = [];
