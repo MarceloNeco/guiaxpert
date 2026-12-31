@@ -72,7 +72,7 @@ async function rodar(casos) {
     if (process.env.SO && process.env.SO !== nome) continue;
     srv.trocar = {}; srv.quebrar = function () { return false; };
     const ctx = await contexto(nav);
-    try { await casos[nome]({ srv: srv, ctx: ctx, porta: srv.porta, conferir: conferir }); } catch (e) { conferir(nome, false, 'erro no teste: ' + String(e.message).split('\n')[0]); }
+    try { await casos[nome]({ srv: srv, ctx: ctx, porta: srv.porta, conferir: conferir }); } catch (e) { conferir(nome, false, 'erro no teste: ' + String(e.message).split('\n').slice(0, 9).join(' | ').slice(0, 700)); }
     await ctx.close();
   }
   await nav.close(); srv.http.close(); srv.http.closeAllConnections();

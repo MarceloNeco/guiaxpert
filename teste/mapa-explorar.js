@@ -21,22 +21,38 @@ async function explorar(p, centro) {
 }
 const centroDoMapa = function (p) { return p.evaluate(function () { return Explorar.estado.centro; }); };
 
+/* a internet volta de verdade: os pedaços do mapa passam a responder */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+async function internetVolta(o) {
+  await o.ctx.route('https://tile.openstreetmap.org/**', function (r) { r.fulfill({ contentType: 'image/png', body: PNG }); });
+  await o.ctx.setOffline(false);
+}
+function imagens(p) {
+  return p.evaluate(function () { return { prontas: [].filter.call(document.querySelectorAll('.leaflet-tile-pane img'), function (i) { return i.complete && i.naturalWidth > 0; }).length, camadas: document.querySelectorAll('.leaflet-tile-pane > .leaflet-layer').length }; });
+}
+
 T.rodar({
   'M4': async function (o) {
-    const p = await preparar(o, true); await o.ctx.setOffline(true); await explorar(p);
-    const ruas = await T.temRuas(p, 8000), c = await centroDoMapa(p), nome = await p.inputValue('#gx-ex-cidade');
+    const p = await preparar(o, true); await o.ctx.setOffline(true); await explorar(p); await p.waitForTimeout(1500);
+    o.conferir('M4-nao-adivinha', !(await centroDoMapa(p)), 'sem saber onde a pessoa está, não escolhe cidade: ' + JSON.stringify(await centroDoMapa(p)));
+    await p.locator('.tela').getByRole('button', { name: 'Onde estou' }).first().click(); await p.waitForTimeout(1500);
+    const ruas = await T.temRuas(p, 8000), c = await centroDoMapa(p);
     if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO });
-    o.conferir('M4', ruas && c && Math.abs(c.lat - GRAMADO.lat) < .15 && /Gramado/.test(nome) && !p.erros.length, 'sem internet, sem viagem aberta: ruas=' + ruas + ' centro=' + JSON.stringify(c) + ' cidade="' + nome + '" erros=' + p.erros.length);
+    o.conferir('M4', ruas && c && Math.abs(c.lat - GRAMADO.lat) < .01 && !p.erros.length, 'sem internet, sem viagem aberta, toquei em "Onde estou": ruas=' + ruas + ' centro=' + JSON.stringify(c) + ' erros=' + p.erros.length);
     /* a internet volta com o Explorar na tela: as imagens da internet voltam sozinhas */
-    await o.ctx.setOffline(false);
-    const voltou = await T.esperar(4000, async function () { return (await T.olharMapa(p)).imagensDaInternet > 0; });
-    o.conferir('M4-internet-volta', voltou, 'imagens da internet de volta: ' + voltou);
+    await internetVolta(o); const v = await T.esperar(6000, async function () { const x = await imagens(p); return x.prontas > 0 && x; }) || await imagens(p);
+    o.conferir('M4-internet-volta', v.prontas > 0, 'imagens da internet de volta: ' + JSON.stringify(v));
+    for (let i = 0; i < 3; i++) { await o.ctx.setOffline(true); await p.waitForTimeout(200); await o.ctx.setOffline(false); await p.waitForTimeout(400); }
+    const d = await imagens(p);
+    o.conferir('M4-sem-camada-a-mais', d.camadas === v.camadas, 'camadas de mapa depois de três quedas de sinal: ' + d.camadas + ' (antes ' + v.camadas + ')');
   },
   'M4-onde-estou': async function (o) {
     const p = await preparar(o, true); await o.ctx.setOffline(true); await explorar(p, GRAMADO);
     const ruas = await T.temRuas(p, 8000); o.conferir('M4-onde-estou', ruas, 'ponto dentro de Gramado: ruas=' + ruas);
     await explorar(p, BONITO); await p.waitForTimeout(2500); const o2 = await T.olharMapa(p), c = await centroDoMapa(p);
     o.conferir('M4-fora-da-area', o2.ruas === 0 && o2.imagensDaInternet > 0 && Math.abs(c.lat - BONITO.lat) < .01 && !p.erros.length, 'ponto em Bonito: não desenha Gramado nem muda de lugar: ' + JSON.stringify(o2));
+    await internetVolta(o); const v = await T.esperar(6000, async function () { const x = await imagens(p); return x.prontas > 0 && x; }) || await imagens(p);
+    o.conferir('M4-fora-da-area-volta', v.prontas > 0, 'fora da área, a internet volta: ' + JSON.stringify(v));
   },
   'M4-com-internet': async function (o) {
     const p = await preparar(o, true); await explorar(p, GRAMADO); await p.waitForTimeout(3000); const v = await T.olharMapa(p);

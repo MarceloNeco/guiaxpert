@@ -48,15 +48,19 @@ O que a leitura do código achou antes de construir, com o que cada critério pa
 
 - **M4.** O Explorar não diz ao mapa em que cidade está, por isso nunca usa o mapa guardado. Sem internet e sem saber onde a
   pessoa está, abre no Brasil inteiro, cinza.
-  - Quando: sem internet. Então: se o ponto em que o Explorar abre está dentro de um mapa guardado, as ruas dele aparecem. Se o
-    app não sabe onde a pessoa está, abre no mapa guardado, com o nome da cidade no alto. Nenhum pedido novo de localização.
+  - Quando: sem internet. Então: se o ponto em que o Explorar abre (a viagem, a cidade buscada ou "Onde estou") está dentro de um
+    mapa guardado, as ruas dele aparecem.
   - **Não pode:** com internet, mudar qualquer coisa no Explorar (o mapa guardado acaba nos limites da cidade, o da internet não);
-    desenhar o mapa guardado quando o ponto está fora dele; deixar o mapa sem as imagens da internet depois que ela volta.
+    desenhar o mapa guardado quando o ponto está fora dele; ficar cinza depois que a internet volta, dentro ou fora da área; somar uma
+    camada de mapa a cada queda de sinal.
+  - Tirado em 31/12, na revisão: abrir sozinho no mapa guardado quando o app não sabe onde a pessoa está. Fazia sumir o lugar aberto
+    pela busca e prendia o Explorar em Gramado mesmo com internet. Se voltar, volta como ficha própria.
 - **M5.** Dois defeitos na troca de versão com sinal ruim. (a) Peça da versão nova que não chega é trocada pela da versão velha, e o
   app passa a rodar com peças das duas. (b) A página vem sempre da rede, mesmo quando as outras peças ainda são da versão velha.
   - Então: a versão nova só entra quando chegou inteira. Até lá a página e as peças são todas da versão que já funcionava, com mapa
     e viagem, com e sem internet. Quando o sinal melhora, a nova entra.
-  - **Não pode:** apagar a versão que funciona; impedir a primeira visita de abrir com sinal ruim; travar para sempre numa versão velha;
+  - **Não pode:** apagar a versão que funciona; mexer na cópia em uso antes de a nova estar inteira, mesmo que o número da versão seja igual;
+    juntar peças de duas versões publicadas em seguida; impedir a primeira visita de abrir com sinal ruim; travar para sempre numa versão velha;
     ficar calado quando a pessoa tocou em "Procurar atualização" e a versão nova não chegou.
 - **M6.** O pedido ao celular já é feito ao abrir; falta o resultado na tela, dentro de "Ver o que está guardado".
   - Então: se o celular aceitou, "Protegido: o celular não apaga sozinho."; se recusou, "Se faltar espaço, o celular pode apagar.".
@@ -64,6 +68,9 @@ O que a leitura do código achou antes de construir, com o que cada critério pa
 
 Testes: `teste/mapa-explorar.js` (M4), `teste/troca-de-versao.js` (M5), `teste/guardado-permanente.js` (M6). Arquivos a mais nesta parte:
 `js/explorar.js`, `js/app.js` (o cartão "Ver o que está guardado" e o aviso da atualização que não chegou) e `sw.js`.
+
+**Revisão independente de 31/12 (uma rodada):** "não pode publicar", 8 falhas reproduzidas. Acima de 5, a entrega foi dividida: a troca de
+versão (falhas 1, 4, 5 e 7) e o mapa do Explorar (2, 3, 6 e 8). As 8 viraram teste antes do conserto; a 2 e a 3 saíram com a parte tirada do M4.
 
 **Fora desta parte, escrito para não se perder:** celular que se diz com internet mas não recebe nada (o Explorar continua esperando a rede);
 fora da área guardada, com internet, o mapa da viagem continua liso de perto (decisão 1 do estudo de 30/12, sem resposta do dono).
