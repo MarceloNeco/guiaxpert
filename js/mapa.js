@@ -437,7 +437,26 @@
     fundo: function (m, cidade) {
       var osm = function () { if (m && m._container) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m); };
       if (!window.Offline) { osm(); return; }
-      Offline.fundo(m, cidade).then(function (ok) { if (!ok) osm(); });
+      Offline.fundo(m, cidade).then(function (ok) {
+        if (ok) return;
+        /* sem internet e sem o mapa da cidade guardado: diz isso em vez de deixar o fundo cinza (ficha mapa-sempre-abre, M2) */
+        if (!navigator.onLine && cidade) {
+          Offline.info(cidade).then(function (info) {
+            if (!info || !m || !m._container) { osm(); return; }
+            var GX = window.GX, av = document.createElement('div');
+            av.className = 'gx-mapa-aviso'; av.setAttribute('role', 'status');
+            av.textContent = GX && GX.T ? GX.T('mapaNaoGuardado') : 'Mapa ainda não guardado. Abra uma vez com internet.';
+            m._container.appendChild(av);
+            /* a internet voltou com este mapa ainda na tela: tira o aviso e desenha. Mapa fechado solta o ouvinte. */
+            var volta = function () { solta(); if (av.parentNode) av.parentNode.removeChild(av); if (m._container && document.body.contains(m._container)) Mapa.fundo(m, cidade); };
+            var solta = function () { window.removeEventListener('online', volta); };
+            window.addEventListener('online', volta);
+            m.on('unload', solta);
+          }).catch(osm);
+          return;
+        }
+        osm();
+      });
     },
 
     cores: CORES,
