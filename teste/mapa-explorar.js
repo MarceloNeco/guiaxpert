@@ -36,7 +36,7 @@ T.rodar({
     const p = await preparar(o, true); await o.ctx.setOffline(true); await explorar(p, GRAMADO);
     const ruas = await T.temRuas(p, 8000); o.conferir('M4-onde-estou', ruas, 'ponto dentro de Gramado: ruas=' + ruas);
     await explorar(p, BONITO); await p.waitForTimeout(2500); const o2 = await T.olharMapa(p), c = await centroDoMapa(p);
-    o.conferir('M4-fora-da-area', o2.ruas === 0 && Math.abs(c.lat - BONITO.lat) < .01 && !p.erros.length, 'ponto em Bonito: não desenha Gramado nem muda de lugar: ' + JSON.stringify(o2));
+    o.conferir('M4-fora-da-area', o2.ruas === 0 && o2.imagensDaInternet > 0 && Math.abs(c.lat - BONITO.lat) < .01 && !p.erros.length, 'ponto em Bonito: não desenha Gramado nem muda de lugar: ' + JSON.stringify(o2));
   },
   'M4-com-internet': async function (o) {
     const p = await preparar(o, true); await explorar(p, GRAMADO); await p.waitForTimeout(3000); const v = await T.olharMapa(p);

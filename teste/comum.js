@@ -39,13 +39,13 @@ async function abrirApp(ctx, porta) {
 function pronto(p) { return p.waitForFunction(function () { return window.GX && GX.estado && GX.estado.pronto && GX.estado.rota !== 'entrar'; }, null, { timeout: 8000 }).then(function () { return true; }, function () { return false; }); }
 
 async function criarViagem(p, destino) {
-  const prox = async function () { await p.getByRole('button', { name: /^(Próximo|Criar viagem)$/ }).last().click(); await p.waitForTimeout(500); };
+  const prox = async function () { await p.getByRole('button', { name: /^(Próximo|Criar viagem)$/ }).last().click(); await p.waitForTimeout(800); };
   await p.getByRole('button', { name: 'Viagens' }).last().click();
-  await p.getByText('＋ Novo').click();
+  await p.getByText('＋ Novo').click(); await p.waitForTimeout(600);
   await p.getByText('🧳 Uma viagem').click(); await prox();
   await p.getByText(destino, { exact: true }).click(); await prox();
   await p.fill('#gx-w-ini', '05/01/2027'); await p.fill('#gx-w-fim', '08/01/2027'); await p.keyboard.press('Tab'); await prox();
-  await p.getByText('＋ Pessoa da família').click();
+  await p.getByText('＋ Pessoa da família').click(); await p.waitForTimeout(600);
   await p.fill('#gx-p-apelido', 'Ana'); await p.fill('#gx-p-idade', '40'); await p.selectOption('#gx-p-par', { index: 1 }).catch(function () {});
   await p.getByRole('button', { name: 'Salvar' }).last().click(); await p.waitForTimeout(600);
   await prox(); await prox(); await prox(); await prox(); await p.waitForTimeout(1200);
