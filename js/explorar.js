@@ -40,6 +40,11 @@
       if (!estadoEx.centro && g.emViagem() && g.centroViagem()) { estadoEx.centro = g.centroViagem(); estadoEx.nome = (estado.viagem && (estado.viagem.destinoTexto || estado.viagem.nome)) || ''; }
       if (estado.filtro && ['todos', 'favoritos', 'perto', 'comer', 'atracao', 'gratis', 'bebidas', 'doces'].indexOf(estado.filtro) < 0) estado.filtro = 'todos';
       var centro = estadoEx.centro || estado.pos;
+      /* sem internet e sem saber onde a pessoa está: abre no mapa que está guardado, em vez do Brasil inteiro em cinza */
+      if (!centro && !navigator.onLine && window.Offline) Offline.guardadoEm(null).then(function (m) {
+        if (!m || estadoEx.centro || estado.pos || estado.rota !== 'explorar') return;
+        estadoEx.centro = m.centro; estadoEx.nome = (m.nome && (m.nome[g.idioma()] || m.nome.pt)) || ''; g.mostrar('explorar');
+      });
       Mapa.tela(tela, {
         lugares: Explorar.lugares,
         centro: centro, zoom: estadoEx.zoom || (centro ? 13 : 4),

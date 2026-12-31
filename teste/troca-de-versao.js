@@ -71,6 +71,12 @@ T.rodar({
     const viu = await T.esperar(20000, function () { return p.evaluate(function () { return (window.__avisos.filter(Boolean)[0] || [''])[0]; }); });
     o.conferir('M5-aviso', !!viu, 'a pessoa pediu a versão nova e ela não chegou: "' + viu + '"');
   },
+  'M5-peca-que-nao-existe': async function (o) {
+    const p = await comViagem(o); publicarB(o.srv); const pagina = o.srv.trocar['/index.html'];
+    o.srv.trocar['/index.html'] = function (s) { return pagina(s).replace('<script src="js/app.js">', '<script src="js/nao-existe.js"></script><script src="js/app.js">'); };
+    const fim = await atualizar(p), r = await reabrir(p);
+    o.conferir('M5-peca-que-nao-existe', boa(r, '9.9.9'), 'um arquivo que não existe (404) não prende o celular na versão velha (' + fim + '): ' + JSON.stringify(r));
+  },
   'M5-primeira-visita': async function (o) {
     o.srv.quebrar = function (u) { return u === '/js/feriadoes.js'; };   /* primeira visita com sinal ruim: não há versão de antes */
     const p = await T.abrirApp(o.ctx, o.porta); o.srv.quebrar = function () { return false; };

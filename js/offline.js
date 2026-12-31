@@ -137,6 +137,24 @@
         return Promise.all(ids.map(function (id) { return Banco.meta('mapa-guardado-' + id, null).then(function (g) { return g ? { id: id, nome: j.mapas[id].nome, bytes: g.bytes, em: g.em } : null; }); }));
       }).then(function (ls) { return ls.filter(Boolean); });
     },
+    /* o mapa guardado que cobre este ponto (sem ponto: o primeiro guardado) → { id, nome, centro } ou null */
+    guardadoEm: function (ponto) {
+      return Promise.all([Offline.guardados(), lerIndice()]).then(function (r) {
+        var g = r[0].filter(function (x) {
+          var b = r[1].mapas[x.id].bbox;   /* [oeste, sul, leste, norte] */
+          return b && (!ponto || (ponto.lng >= b[0] && ponto.lng <= b[2] && ponto.lat >= b[1] && ponto.lat <= b[3]));
+        })[0];
+        if (!g) return null;
+        var b = r[1].mapas[g.id].bbox;
+        return { id: g.id, nome: g.nome, centro: { lat: (b[1] + b[3]) / 2, lng: (b[0] + b[2]) / 2 } };
+      }).catch(function () { return null; });
+    },
+    /* o celular aceitou não apagar sozinho o que está guardado? true, false ou null (celular que não sabe responder) */
+    permanente: function () {
+      var s = navigator.storage;
+      if (!s || !s.persist || !s.persisted) return Promise.resolve(null);
+      return s.persisted().then(function (ja) { return ja || s.persist(); }).then(Boolean, function () { return null; });
+    },
     apagar: function (cidade) {
       return caches.open(CACHE).then(function (c) { return c.delete(chaveCache(cidade)); }).then(function () { return Banco.definirMeta('mapa-guardado-' + cidade, null); });
     },

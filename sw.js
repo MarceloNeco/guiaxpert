@@ -14,8 +14,10 @@ var CACHE = PREFIXO + VERSAO;
 
 /* Ao instalar uma versao nova, guarda o app INTEIRO de uma vez: a pagina e todos os .js/.css que ela chama
    (lidos do proprio index.html, entao serve para qualquer app). Arquivo que nao chegar pela rede (sinal fraco)
-   e copiado da versao anterior, que so e apagada depois. Antes, o cache novo nascia quase vazio e, com sinal
-   fraco, um .js podia faltar e derrubar uma tela (GuiaXpert, 21/Nov/2026: "Clima is not defined"). */
+   nunca e trocado pelo da versao anterior: as duas misturadas derrubam o app (teste/troca-de-versao.js). A versao
+   nova so entra inteira; se faltar uma pagina, .js ou .css, a instalacao falha, a de antes continua e o celular
+   tenta de novo depois. So a primeira visita, que nao tem versao de antes, guarda o que chegar.
+   Arquivo que nao existe mais (404) e imagem que nao chegou nao seguram a versao nova. */
 /* fetch com prazo: com sinal fraco, a instalacao nao pode ficar pendurada para sempre */
 function buscarComPrazo(u, ms) {
   var ctl = self.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 15000) : null;
@@ -24,12 +26,25 @@ function buscarComPrazo(u, ms) {
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) {
+    var temAntes = false;
     function guardar(u) {
-      return buscarComPrazo(u).then(function (r) { if (!r || r.status !== 200 || r.redirected) throw new Error(u); return c.put(u, r); })
-        .catch(function () { return caches.match(u).then(function (v) { return v ? c.put(u, v) : null; }); });
+      var naoExiste = false;
+      return buscarComPrazo(u).then(function (r) { naoExiste = !!r && r.status === 404; if (!r || r.status !== 200 || r.redirected) throw new Error(u); return c.put(u, r); })
+        .catch(function (erro) {
+          if (temAntes && !naoExiste && /(\/|\.html|\.js|\.css)$/.test(u)) throw erro;
+          return caches.match(u).then(function (v) { return v ? c.put(u, v) : null; });
+        });
     }
-    return buscarComPrazo('./index.html').then(function (r) { return r.text(); }).catch(function () {
-      return caches.match('./index.html').then(function (v) { return v ? v.text() : ''; });
+    return caches.keys().then(function (nomes) {
+      return Promise.all(nomes.filter(function (n) { return n.indexOf(PREFIXO) === 0 && n !== CACHE; }).map(function (n) {
+        return caches.open(n).then(function (v) { return v.match('./index.html'); });
+      }));
+    }).then(function (paginas) {
+      temAntes = paginas.some(Boolean);
+      return buscarComPrazo('./index.html').then(function (r) { if (r.status !== 200) throw new Error('index.html'); return r.text(); });
+    }).catch(function (erro) {
+      if (temAntes) throw erro;
+      return '';
     }).then(function (html) {
       var lista = ['./', './index.html', './manifest.json'], m, re = /(?:src|href)="([^"#:?]+\.(?:js|css|json|png|svg|webp))"/g;
       while ((m = re.exec(html))) if (lista.indexOf('./' + m[1]) < 0 && lista.indexOf(m[1]) < 0) lista.push(m[1].indexOf('./') === 0 ? m[1] : './' + m[1]);
@@ -47,7 +62,10 @@ self.addEventListener('install', function (e) {
           });
         }));
       });
-    }).catch(function () {});
+    }).catch(function (erro) {
+      if (!temAntes) return null;
+      return caches.delete(CACHE).then(function () { throw erro; });
+    });
   }));
 });
 
@@ -133,9 +151,19 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
+  /* a pagina: a guardada DESTA versao primeiro, igual aos .js e .css. Vinda da rede, podia ser a da versao nova com as
+     pecas da velha. A versao nova chega inteira pela instalacao. */
+  if (req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname)) {
+    e.respondWith(caches.open(CACHE).then(function (c) { return c.match('./index.html'); }).then(function (r) { return r || daRede(); }));
+    return;
+  }
   var codigo = req.mode === 'navigate' || /\.(json|html)$/i.test(url.pathname) || /\/$/.test(url.pathname);
   if (codigo) {
-    e.respondWith(new Promise(function (ok) {
+    e.respondWith(daRede());
+    return;
+  }
+  function daRede() {
+    return new Promise(function (ok) {
       var feito = false;
       function reserva() {
         if (feito) return; feito = true;
@@ -152,8 +180,7 @@ self.addEventListener('fetch', function (e) {
         }
         if (!feito) { feito = true; ok(r); }
       }).catch(function () { clearTimeout(prazo); reserva(); });
-    }));
-    return;
+    });
   }
 
   /* arquivos pesados (imagens, sons, motor de OCR): cache primeiro, atualizando por tras */

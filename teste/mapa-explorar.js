@@ -10,7 +10,7 @@ async function preparar(o, guardar) {
   const p = await T.abrirApp(o.ctx, o.porta);
   await T.criarViagem(p, 'Gramado e Canela');
   if (guardar && !(await T.esperar(15000, function () { return T.mapaGuardado(p); }))) throw new Error('o mapa não ficou guardado');
-  await p.evaluate(function () { return Contexto.definir('explorar'); });
+  await p.evaluate(function () { GX.Nav.ir('config'); return Contexto.definir('explorar'); }); await p.waitForTimeout(400);
   await p.reload(); await T.pronto(p);
   await p.evaluate(function () { return Promise.all(['vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/pmtiles/pmtiles.js', 'vendor/pmtiles/protomaps-leaflet.js'].map(function (u) { return fetch(u); })); });
   return p;

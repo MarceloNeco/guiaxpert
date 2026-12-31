@@ -435,8 +435,19 @@
 
     /* fundo do mapa: por enquanto OSM online; mapa offline por cidade entra na fatia B (offline.js) */
     fundo: function (m, cidade) {
-      var osm = function () { if (m && m._container) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m); };
+      /* mapa fechado enquanto o fundo chegava: não desenha (o Leaflet tira o _mapPane ao fechar, mas mantém o _container) */
+      var osm = function () { if (m && m._mapPane) L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m); };
       if (!window.Offline) { osm(); return; }
+      /* mapa sem cidade (Explorar) e sem internet: usa o mapa guardado que cobre este ponto. Com internet, nada muda:
+         o guardado acaba nos limites da cidade (ficha mapa-sempre-abre, M4) */
+      if (!cidade && !navigator.onLine) {
+        Offline.guardadoEm(m.getCenter()).then(function (g) { return g ? Offline.fundo(m, g.id) : false; }).then(function (ok) {
+          if (!ok || !m._mapPane || navigator.onLine) { osm(); return; }
+          window.addEventListener('online', osm);
+          m.on('unload', function () { window.removeEventListener('online', osm); });
+        });
+        return;
+      }
       Offline.fundo(m, cidade).then(function (ok) {
         if (ok) return;
         /* sem internet e sem o mapa da cidade guardado: diz isso em vez de deixar o fundo cinza (ficha mapa-sempre-abre, M2) */

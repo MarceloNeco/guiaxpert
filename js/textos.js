@@ -757,6 +757,7 @@ window.TEXTOS = (function () {
     si_app: ['O aplicativo', 'The app'], si_mapa: ['Mapa da cidade', 'City map'], si_guia: ['Guia de lugares', 'Places guide'], si_roteiro: ['Roteiro e viagem', 'Plan and trip'],
     si_reservas: ['Reservas e QR', 'Bookings and QR'], si_tempo: ['Última previsão do tempo', 'Last weather forecast'],
     si_naoGuardado: ['não guardado', 'not saved'], si_nLugares: ['{n} lugares', '{n} places'], si_nReservas: ['{n} reservas', '{n} bookings'], si_tempoEm: ['de {d}, {h}', 'from {d}, {h}'],
+    si_protegido: ['Protegido: o celular não apaga sozinho.', 'Protected: the phone won’t delete it on its own.'], si_podeApagar: ['Se faltar espaço, o celular pode apagar.', 'If space runs out, the phone may delete it.'],
     si_verLista: ['Ver o que está guardado', 'See what’s saved'], si_guardarTudo: ['Guardar tudo agora', 'Save everything now'], si_conferirDeNovo: ['Conferir de novo', 'Check again'],
     si_guardando: ['Guardando…', 'Saving…'], si_guardadoAviso: ['Guardado. Pode usar sem internet.', 'Saved. You can use it offline.'],
     si_precisaInternet: ['Para guardar precisa de internet uma vez (Wi-Fi do hotel serve).', 'Saving needs internet once (hotel Wi-Fi is fine).'],

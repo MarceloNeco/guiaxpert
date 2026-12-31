@@ -533,7 +533,7 @@
       return reg.update().then(function () {
         var novo = reg.installing || reg.waiting;
         if (!novo) return fim();
-        novo.addEventListener('statechange', function () { if (novo.state === 'activated') fim(); if (novo.state === 'redundant') feito = true; });
+        novo.addEventListener('statechange', function () { if (novo.state === 'activated') fim(); if (novo.state === 'redundant' && !feito) { feito = true; avisar(T('atualizarDepois')); } });
       });
     }).catch(fim);
     /* sinal ruim demais: desiste em 45 s sem mexer na cópia que já funciona */
@@ -1865,7 +1865,9 @@
         }));
         /* instalar ≠ funcionar sem internet: deixa isso escrito (dúvida do dono, 19/Nov) */
         var instalado = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-        var det = h('details', { class: 'si-det' }, [h('summary', { texto: T('si_verLista') }), lista,
+        var protegido = h('p', { class: 'pequeno', hidden: true });
+        if (window.Offline) Offline.permanente().then(function (r) { if (r !== null) { protegido.textContent = T(r ? 'si_protegido' : 'si_podeApagar'); protegido.hidden = false; } });
+        var det = h('details', { class: 'si-det' }, [h('summary', { texto: T('si_verLista') }), lista, protegido,
           h('details', { class: 'ast-mais' }, [h('summary', { texto: T('ast_como') }), h('p', { class: 'pequeno', texto: T('si_como') }),
             h('p', { class: 'pequeno si-instalar', texto: T(instalado ? 'si_instalado' : 'si_naoInstalado') })])]);
         if (!tudo) det.open = true;
