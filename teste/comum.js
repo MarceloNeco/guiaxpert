@@ -33,14 +33,13 @@ async function abrirApp(ctx, porta) {
   const p = await ctx.newPage();
   p.erros = []; p.on('pageerror', function (e) { p.erros.push(String(e.message).slice(0, 160)); });
   await p.goto('http://localhost:' + porta + '/'); await pronto(p);
-  await p.getByText('Agora não').click({ timeout: 1500 }).catch(function () {});
+  /* a saudação do assistente abre 1,5 s depois da primeira visita */
+  await p.getByText('Agora não').click({ timeout: 5000 }).catch(function () {});
   return p;
 }
 function pronto(p) { return p.waitForFunction(function () { return window.GX && GX.estado && GX.estado.pronto && GX.estado.rota !== 'entrar'; }, null, { timeout: 8000 }).then(function () { return true; }, function () { return false; }); }
 
 async function criarViagem(p, destino) {
-  /* a saudação do assistente abre uma vez, na primeira visita, e pode ficar sobre um botão: fecha no ✕, como a pessoa faz */
-  await p.addLocatorHandler(p.locator('#dgo-aone.dgo-falando .dgo-aone-x'), async function (x) { await x.click(); });
   const prox = async function () { await p.getByRole('button', { name: /^(Próximo|Criar viagem)$/ }).last().click(); await p.waitForTimeout(800); };
   await p.getByRole('button', { name: 'Viagens' }).last().click();
   await p.getByText('＋ Novo').click(); await p.waitForTimeout(600);
