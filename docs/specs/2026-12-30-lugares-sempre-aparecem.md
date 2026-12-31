@@ -1,6 +1,6 @@
 # Ficha 2 (proposta): os lugares sempre aparecem
 
-Situação: **proposta, esperando o "aprovado" do dono.** Nada construído. Escrita em 30/12/2026, conta neco.
+Situação: **aprovada pelo dono em 30/12/2026** ("eu vou aprovar e depois a gente ajusta"). Nada construído. A tabela dos 22 lugares é mostrada a ele antes de mexer no guia. Escrita em 30/12/2026, conta neco.
 Pedido do dono (30/12): "A gente não conseguia achar nenhum ponto de interesse."
 
 ## O que foi medido antes (30/12, versão 1.6.20)

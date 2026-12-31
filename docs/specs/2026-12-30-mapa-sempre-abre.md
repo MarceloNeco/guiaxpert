@@ -1,6 +1,6 @@
 # Ficha 1 (proposta): o mapa sempre abre
 
-Situação: **aprovada pelo dono em 30/12/2026** ("eu vou aprovar e depois a gente ajusta"). **Primeira parte construída e testada, não publicada:** M1, M2, M3, M7 e M8. **Faltam:** M4 (Explorar), M5 (troca de versão) e M6 (mostrar o "guardado de forma permanente"). Escrita em 30/12/2026, conta neco.
+Situação: **aprovada pelo dono em 30/12/2026** ("eu vou aprovar e depois a gente ajusta"). **Primeira parte no ar desde 30/12/2026, versão 1.6.21:** M1, M2, M3, M7 e M8. **Faltam:** M4 (Explorar), M5 (troca de versão) e M6 (mostrar o "guardado de forma permanente"). Escrita em 30/12/2026, conta neco.
 Pedido do dono (30/12): "O mapa não funcionou, offline nem online."
 
 ## O que foi medido antes (30/12, versão 1.6.20, navegador de teste no formato de celular Android)
