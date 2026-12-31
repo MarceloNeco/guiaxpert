@@ -12,61 +12,61 @@ var APP = (self.registration && self.registration.scope || '')
 var PREFIXO = 'dgo-' + APP + '-';
 var CACHE = PREFIXO + VERSAO;
 
-/* Ao instalar uma versao nova, guarda o app INTEIRO de uma vez: a pagina e todos os .js/.css que ela chama
-   (lidos do proprio index.html, entao serve para qualquer app). Arquivo que nao chegar pela rede (sinal fraco)
-   nunca e trocado pelo da versao anterior: as duas misturadas derrubam o app (teste/troca-de-versao.js). A versao
-   nova so entra inteira; se faltar uma pagina, .js ou .css, a instalacao falha, a de antes continua e o celular
-   tenta de novo depois. So a primeira visita, que nao tem versao de antes, guarda o que chegar.
+/* Ao instalar uma versao, guarda o app INTEIRO de uma vez: a pagina e todos os .js/.css que ela chama (lidos do
+   proprio index.html, entao serve para qualquer app). E tudo ou nada: baixa numa gaveta separada e so passa para a
+   de uso quando nada falta. Faltou uma pagina, .js ou .css (sinal fraco)? A instalacao falha, a versao de antes fica
+   como estava e o celular tenta de novo depois. Pecas de duas versoes misturadas derrubam o app (GuiaXpert,
+   21/Nov/2026: "Clima is not defined"; guarda em teste/troca-de-versao.js).
    Arquivo que nao existe mais (404) e imagem que nao chegou nao seguram a versao nova. */
+var BAIXANDO = CACHE + '-baixando';
 /* fetch com prazo: com sinal fraco, a instalacao nao pode ficar pendurada para sempre */
 function buscarComPrazo(u, ms) {
-  var ctl = self.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 15000) : null;
+  var ctl = self.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, ms || 30000) : null;
   return fetch(u, ctl ? { cache: 'no-cache', signal: ctl.signal } : { cache: 'no-cache' }).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+}
+function guardarNaGaveta(c, u) {
+  var naoExiste = false;
+  return buscarComPrazo(u).then(function (r) { naoExiste = !!r && r.status === 404; if (!r || r.status !== 200 || r.redirected) throw new Error(u); return c.put(u, r); })
+    .catch(function (erro) {
+      if (/(\/|\.html)$/.test(u) || (!naoExiste && /\.(js|css)$/.test(u))) throw erro;
+      return caches.match(u).then(function (v) { return v ? c.put(u, v) : null; });
+    });
+}
+/* seis de cada vez: com sinal fraco, um pedido na fila nao gasta o prazo esperando a vez */
+function emGrupos(lista, f) {
+  var fila = lista.slice();
+  function vez() { var u = fila.shift(); return u ? f(u).then(vez) : Promise.resolve(); }
+  return Promise.all([vez(), vez(), vez(), vez(), vez(), vez()]);
+}
+function copiar(de, para, quais) {
+  return de.keys().then(function (reqs) {
+    return Promise.all(reqs.filter(quais || Boolean).map(function (r) { return de.match(r).then(function (resp) { return resp ? para.put(r, resp) : null; }); }));
+  });
 }
 self.addEventListener('install', function (e) {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(function (c) {
-    var temAntes = false;
-    function guardar(u) {
-      var naoExiste = false;
-      return buscarComPrazo(u).then(function (r) { naoExiste = !!r && r.status === 404; if (!r || r.status !== 200 || r.redirected) throw new Error(u); return c.put(u, r); })
-        .catch(function (erro) {
-          if (temAntes && !naoExiste && /(\/|\.html|\.js|\.css)$/.test(u)) throw erro;
-          return caches.match(u).then(function (v) { return v ? c.put(u, v) : null; });
-        });
-    }
-    return caches.keys().then(function (nomes) {
-      return Promise.all(nomes.filter(function (n) { return n.indexOf(PREFIXO) === 0 && n !== CACHE; }).map(function (n) {
-        return caches.open(n).then(function (v) { return v.match('./index.html'); });
-      }));
-    }).then(function (paginas) {
-      temAntes = paginas.some(Boolean);
-      return buscarComPrazo('./index.html').then(function (r) { if (r.status !== 200) throw new Error('index.html'); return r.text(); });
-    }).catch(function (erro) {
-      if (temAntes) throw erro;
-      return '';
-    }).then(function (html) {
-      var lista = ['./', './index.html', './manifest.json'], m, re = /(?:src|href)="([^"#:?]+\.(?:js|css|json|png|svg|webp))"/g;
+  e.waitUntil(caches.delete(BAIXANDO).then(function () { return caches.open(BAIXANDO); }).then(function (c) {
+    return guardarNaGaveta(c, './index.html').then(function () { return c.match('./index.html'); }).then(function (r) { return r.text(); }).then(function (html) {
+      var lista = ['./', './manifest.json'], m, re = /(?:src|href)="([^"#:?]+\.(?:js|css|json|png|svg|webp))"/g;
       while ((m = re.exec(html))) if (lista.indexOf('./' + m[1]) < 0 && lista.indexOf(m[1]) < 0) lista.push(m[1].indexOf('./') === 0 ? m[1] : './' + m[1]);
-      return Promise.all(lista.map(guardar));
+      return emGrupos(lista, function (u) { return guardarNaGaveta(c, u); });
     }).then(function () {
-      /* bibliotecas e fotos já guardadas (mapa, leitor de PDF, QR, fotos) passam para a versão nova sem baixar de novo */
-      return caches.keys().then(function (nomes) {
-        return Promise.all(nomes.filter(function (n) { return n.indexOf(PREFIXO) === 0 && n !== CACHE && n.indexOf('compartilhado') < 0; }).map(function (n) {
+      /* saiu outra versao enquanto esta baixava? As pecas podem ser das duas: desiste, a mais nova vem na proxima conferida */
+      return buscarComPrazo('./sw.js').then(function (r) { return r.text(); }).then(function (t) { if (t.indexOf("'" + VERSAO + "'") < 0) throw new Error('outra versao'); });
+    }).then(function () { return caches.open(CACHE); }).then(function (uso) {
+      return copiar(c, uso).then(function () { return caches.keys(); }).then(function (nomes) {
+        /* bibliotecas e fotos já guardadas (mapa, leitor de PDF, QR, fotos) passam para a versão nova sem baixar de novo */
+        return Promise.all(nomes.filter(function (n) { return n.indexOf(PREFIXO) === 0 && n !== CACHE && n !== BAIXANDO && n.indexOf('compartilhado') < 0; }).map(function (n) {
           return caches.open(n).then(function (velho) {
-            return velho.keys().then(function (reqs) {
-              return Promise.all(reqs.filter(function (r) { return /\/(vendor|img)\/|\.(png|webp|svg|jpg)$/i.test(new URL(r.url).pathname); }).map(function (r) {
-                return c.match(r).then(function (ja) { return ja ? null : velho.match(r).then(function (resp) { return resp ? c.put(r, resp) : null; }); });
-              }));
+            return uso.keys().then(function (ja) {
+              var tem = {}; ja.forEach(function (r) { tem[r.url] = 1; });
+              return copiar(velho, uso, function (r) { return !tem[r.url] && /\/(vendor|img)\/|\.(png|webp|svg|jpg)$/i.test(new URL(r.url).pathname); });
             });
           });
-        }));
+        })).catch(function () {});
       });
-    }).catch(function (erro) {
-      if (!temAntes) return null;
-      return caches.delete(CACHE).then(function () { throw erro; });
     });
-  }));
+  }).then(function () { return caches.delete(BAIXANDO); }, function (erro) { return caches.delete(BAIXANDO).then(function () { throw erro; }); }));
 });
 
 self.addEventListener('activate', function (e) {

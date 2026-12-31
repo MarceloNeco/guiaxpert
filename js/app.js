@@ -522,22 +522,24 @@
   }
   /* "Atualizar agora": pede a versão nova ao service worker e só recarrega quando ela está INTEIRA no celular.
      NUNCA apaga a cópia guardada antes (21/Nov/2026: apagar e baixar com sinal fraco deixava o app sem abrir no modo avião). */
+  var swAoAbrir = navigator.serviceWorker && navigator.serviceWorker.controller;
   function atualizarAgora() {
     if (!navigator.onLine) { avisar(T('semInternet')); return; }
     avisar(T('atualizando'));
     var feito = false, fim = function () { if (!feito) { feito = true; location.reload(); } };
+    var depois = function () { if (!feito) { feito = true; avisar(T('atualizarDepois')); } };
     if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) { fim(); return; }
     navigator.serviceWorker.addEventListener('controllerchange', fim);
     navigator.serviceWorker.getRegistration().then(function (reg) {
       if (!reg) return fim();
       return reg.update().then(function () {
         var novo = reg.installing || reg.waiting;
-        if (!novo) return fim();
-        novo.addEventListener('statechange', function () { if (novo.state === 'activated') fim(); if (novo.state === 'redundant' && !feito) { feito = true; avisar(T('atualizarDepois')); } });
+        if (!novo) return reg.active !== swAoAbrir ? fim() : depois();   /* já instalou sozinha: abre a nova; senão, ela não chegou */
+        novo.addEventListener('statechange', function () { if (novo.state === 'activated') fim(); if (novo.state === 'redundant') depois(); });
       });
-    }).catch(fim);
+    }).catch(depois);
     /* sinal ruim demais: desiste em 45 s sem mexer na cópia que já funciona */
-    setTimeout(function () { if (!feito) { feito = true; avisar(T('atualizarDepois')); } }, 45000);
+    setTimeout(depois, 45000);
   }
   function procurarAtualizacao(manual) {
     if (!navigator.onLine) { if (manual) avisar(T('semInternet')); return Promise.resolve(false); }
