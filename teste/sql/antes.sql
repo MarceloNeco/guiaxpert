@@ -52,6 +52,10 @@ create function t.c() returns uuid language sql immutable as $$ select 'cccccccc
 create function t.d() returns uuid language sql immutable as $$ select 'dddddddd-0000-4000-8000-000000000004'::uuid $$; -- Davi: guest of Caio (control)
 create function t.e() returns uuid language sql immutable as $$ select 'eeeeeeee-0000-4000-8000-000000000005'::uuid $$; -- Eva: owner in the "nothing broke" walk
 create function t.f() returns uuid language sql immutable as $$ select 'ffffffff-0000-4000-8000-000000000006'::uuid $$; -- Fabio: guest in that walk
+create function t.i() returns uuid language sql immutable as $$ select '22222222-0000-4000-8000-000000000008'::uuid $$; -- Ivo: owner, anonymized BEFORE his guest
+create function t.j() returns uuid language sql immutable as $$ select '33333333-0000-4000-8000-000000000009'::uuid $$; -- Julia: Ivo's guest, anonymized after him
+create function t.k() returns uuid language sql immutable as $$ select '44444444-0000-4000-8000-00000000000a'::uuid $$; -- Karla: owner in the race test
+create function t.l() returns uuid language sql immutable as $$ select '55555555-0000-4000-8000-00000000000b'::uuid $$; -- Leo: guest who writes during the race
 create function t.h() returns uuid language sql immutable as $$ select '11111111-0000-4000-8000-000000000007'::uuid $$; -- Hugo: account with no data
 create function t.n() returns uuid language sql immutable as $$ select '99999999-0000-4000-8000-000000000009'::uuid $$; -- nobody: no such account
 
@@ -80,7 +84,8 @@ create function t.impressao_de(p_uid uuid) returns text language sql as $$
 -- ---------------------------------------------------------------- accounts
 insert into auth.users (id, email) values
   (t.a(), 'ana@teste.example'), (t.b(), 'bia@teste.example'), (t.c(), 'caio@teste.example'), (t.d(), 'davi@teste.example'),
-  (t.e(), 'eva@teste.example'), (t.f(), 'fabio@teste.example'), (t.h(), 'hugo@teste.example');
+  (t.e(), 'eva@teste.example'), (t.f(), 'fabio@teste.example'), (t.h(), 'hugo@teste.example'),
+  (t.i(), 'ivo@teste.example'), (t.j(), 'julia@teste.example'), (t.k(), 'karla@teste.example'), (t.l(), 'leo@teste.example');
 
 -- ---------------------------------------------------------------- what each one keeps (the word "Segredo" marks personal text)
 insert into public.guiaxpert_dados (user_id, loja, id, viagem_id, dados, atualizado_em, versao) values
@@ -100,14 +105,34 @@ insert into public.guiaxpert_dados (user_id, loja, id, viagem_id, dados, atualiz
   -- an old row that still carries the food and allergy field (must be cleaned when the change is applied):
   (t.c(), 'pessoas',  t.id('c-pessoa-antiga'), null,        '{"nome": "Linha Antiga", "idade": 9, "restricoes": ["amendoim"]}', now() - interval '9 days', 1),
   (t.c(), 'viagens',  t.id('c-viagem'),  t.id('c-viagem'),  '{"nome": "Viagem do Caio"}',                                     now() - interval '3 days', 1),
-  (t.c(), 'roteiros', t.id('c-roteiro'), t.id('c-viagem'),  '{"dias": [{"titulo": "Dia do Caio"}]}',                          now() - interval '3 days', 1);
+  (t.c(), 'roteiros', t.id('c-roteiro'), t.id('c-viagem'),  '{"dias": [{"titulo": "Dia do Caio"}]}',                          now() - interval '3 days', 1),
+  -- more of what Bia left in trips of others:
+  (t.b(), 'favoritos', t.id('b-favorito-na-viagem-da-ana'), t.id('a-viagem'), '{"nome": "Favorito que a Bia marcou"}',       now() - interval '1 day', 1),
+  (t.b(), 'lugares',  t.id('b-lugar-em-viagem-apagada'),   t.id('c-viagem-apagada'), '{"nome": "Lugar Segredo em viagem apagada"}', now() - interval '1 day', 1),
+  (t.b(), 'lugares',  t.id('b-lugar-em-viagem-alheia'),    t.id('d-viagem'), '{"nome": "Lugar Segredo apontado para viagem alheia"}', now() - interval '1 day', 1),
+  -- what the guest Davi (never anonymized) put in Ana's trip:
+  (t.d(), 'lugares',  t.id('d-lugar-na-viagem-da-ana'),    t.id('a-viagem'), '{"nome": "Casa da avo da Ana, Rua Segredo 123"}', now() - interval '1 day', 2),
+  (t.d(), 'reservas', t.id('d-reserva-na-viagem-da-ana'),  t.id('a-viagem'), '{"cifrado": "passagem do Davi"}',                 now() - interval '1 day', 1),
+  (t.d(), 'viagens',  t.id('d-viagem'), t.id('d-viagem'),  '{"nome": "Viagem do Davi"}',                                        now() - interval '3 days', 1),
+  -- reverse order (owner first), and the race test:
+  (t.i(), 'viagens',  t.id('i-viagem'),  t.id('i-viagem'), '{"nome": "Viagem Segredo do Ivo"}',                                 now() - interval '3 days', 1),
+  (t.j(), 'pessoas',  t.id('j-pessoa'),  null,             '{"nome": "Julia Segredo"}',                                         now() - interval '3 days', 1),
+  (t.j(), 'roteiros', t.id('j-roteiro-na-viagem-do-ivo'), t.id('i-viagem'), '{"dias": [{"titulo": "Dia Segredo que a Julia montou"}]}', now() - interval '1 day', 1),
+  (t.k(), 'viagens',  t.id('k-viagem'),  t.id('k-viagem'), '{"nome": "Viagem Segredo da Karla"}',                               now() - interval '3 days', 1),
+  (t.k(), 'roteiros', t.id('k-roteiro'), t.id('k-viagem'), '{"dias": [{"titulo": "Dia Segredo da Karla"}]}',                  now() - interval '3 days', 1);
+-- a trip Caio deleted in the app (soft delete): nothing is handed over to it
+insert into public.guiaxpert_dados (user_id, loja, id, viagem_id, dados, atualizado_em, versao, apagado) values
+  (t.c(), 'viagens', t.id('c-viagem-apagada'), t.id('c-viagem-apagada'), '{"nome": "Viagem que o Caio apagou"}', now() - interval '5 days', 2, true);
 
 insert into public.guiaxpert_membros (viagem_id, user_id, papel, dono) values
   (t.id('a-viagem'), t.b(), 'edita', t.a()),   -- Bia in Ana's trip
   (t.id('c-viagem'), t.b(), 've',    t.c()),   -- Bia in Caio's trip
   (t.id('b-viagem'), t.c(), 've',    t.b()),   -- Caio in Bia's trip
   (t.id('c-viagem'), t.d(), 've',    t.c()),   -- Davi in Caio's trip (control: must stay)
-  (t.id('a-viagem'), t.d(), 'edita', t.a());   -- Davi edits Ana's trip (becomes "only sees" when Ana is anonymized)
+  (t.id('a-viagem'), t.d(), 'edita', t.a()),
+  (t.id('c-viagem-apagada'), t.b(), 'edita', t.c()),   -- Bia was in the trip Caio deleted
+  (t.id('i-viagem'), t.j(), 'edita', t.i()),           -- Julia edits Ivo's trip
+  (t.id('k-viagem'), t.l(), 'edita', t.k());           -- Leo edits Karla's trip   -- Davi edits Ana's trip (becomes "only sees" when Ana is anonymized)
 
 insert into public.guiaxpert_convites (id, viagem_id, dono, token_hash, papel, valido_ate, usos_max, email, codigo_hash) values
   (t.id('a-convite-email'), t.id('a-viagem'), t.a(), 'hash-a-email', 'edita', now() + interval '10 days', 1, 'bia@teste.example',  'hash-codigo-a'),

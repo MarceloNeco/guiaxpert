@@ -92,7 +92,41 @@ SQL
   fi
 
   psql -X -q -d "$banco" -f teste/sql/teste-privacidade.sql >"$tmp/teste.log" 2>&1
+
+  # P3, race: a guest who edits saves the itinerary at the very moment the owner is being anonymized.
+  # Session A anonymizes Karla and holds the transaction for 2 s; half a second in, session G (Leo) writes.
+  psql -X -q -d "$banco" >"$tmp/corrida-a.log" 2>&1 <<'SQL' &
+begin;
+select public.guiaxpert_anonimizar(t.k());
+select pg_sleep(2);
+commit;
+SQL
+  sleep 0.6
+  psql -X -q -d "$banco" >"$tmp/corrida-g.log" 2>&1 <<'SQL'
+begin;
+select set_config('request.jwt.claim.sub', t.l()::text, true);
+set local role authenticated;
+update public.guiaxpert_dados set dados = '{"dias": [{"titulo": "Dia Segredo regravado na corrida"}]}'::jsonb, apagado = false, atualizado_em = now()
+ where loja = 'roteiros' and id = t.id('k-roteiro');
+commit;
+SQL
+  wait
+  psql -X -q -At -d "$banco" -c "select t.confere('P3', 'corrida: gravação de convidado feita durante a anonimização não traz o conteúdo de volta', \$\$ select count(*) = 2 and bool_and(dados = '{\"anonimizado\": true}'::jsonb and apagado) from public.guiaxpert_dados where viagem_id = t.id('k-viagem') \$\$)" >/dev/null
+
   psql -X -q -d "$banco" -f teste/sql/teste-volume.sql >"$tmp/volume.log" 2>&1
+
+  # P12: the undo file runs, runs again, leaves the links refusing, and the change applies again afterwards
+  local desfazer="supabase/undo/2026-12-30-privacidade-contrato-DESFAZER.sql"
+  if [ -f "$desfazer" ] && $P -f "$desfazer" >"$tmp/desfaz1.log" 2>&1 && $P -f "$desfazer" >"$tmp/desfaz2.log" 2>&1; then
+    psql -X -q -At -d "$banco" -c "select t.confere('P12', 'desfazer (duas vezes): sai a função, o registro e a trava; as ligações continuam recusando; a plataforma segue funcionando', \$\$ select to_regprocedure('public.guiaxpert_anonimizar(uuid)') is null and (select count(*) from public.sol_apps where codigo = 'guiaxpert' and funcao_anonimizar is null) = 1 and (select count(*) from pg_constraint where conname = 'guiaxpert_dados_sem_saude') = 0 and (select count(*) from pg_constraint where contype = 'f' and confrelid = 'auth.users'::regclass and confdeltype = 'c') = 0 and array_to_string(public.plataforma_anonimizar_teste(t.n()), ',') = 'aa-outro' \$\$)" >/dev/null
+  else
+    nota P12 "desfazer (duas vezes): sai a função, o registro e a trava; as ligações continuam recusando; a plataforma segue funcionando" false "o arquivo de desfazer falhou ou não existe"
+  fi
+  if [ -f "$migracao" ] && $P -f "$migracao" >"$tmp/reaplica.log" 2>&1; then
+    psql -X -q -At -d "$banco" -c "select t.confere('P12', 'depois de desfazer, a mudança aplica de novo', \$\$ select to_regprocedure('public.guiaxpert_anonimizar(uuid)') is not null and (select count(*) from public.sol_apps where codigo = 'guiaxpert' and funcao_anonimizar = 'guiaxpert_anonimizar') = 1 \$\$)" >/dev/null
+  else
+    nota P12 "depois de desfazer, a mudança aplica de novo" false "não aplicou"
+  fi
 
   # a criterion with no result at all is a failure (a test that did not run cannot pass)
   for c in $CRITERIOS; do

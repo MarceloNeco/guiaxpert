@@ -105,7 +105,7 @@ insert into t.memo (k, v) values ('a-antes', t.impressao_de(t.a())), ('c-antes',
 insert into t.memo (k, v) values ('retorno-b', t.como('postgres', null, null, $q$ select public.guiaxpert_anonimizar(t.b())::text $q$));
 
 select t.confere('P4', 'o resumo devolvido conta o que foi feito', $$
-  select (v::jsonb) ->> 'app' = 'guiaxpert' and (v::jsonb) ->> 'dados' = '4' and (v::jsonb) ->> 'entregues' = '2'
+  select (v::jsonb) ->> 'app' = 'guiaxpert' and (v::jsonb) ->> 'dados' = '6' and (v::jsonb) ->> 'entregues' = '3'
     from t.memo where k = 'retorno-b' $$);
 select t.confere('P4', 'a convidada sai das viagens dos outros', $$
   select count(*) = 0 from public.guiaxpert_membros where user_id = t.b() $$);
@@ -116,23 +116,30 @@ select t.confere('P4', 'o que é dela (pessoa, viagem, roteiro, reserva) fica an
   select count(*) = 4 from public.guiaxpert_dados
    where id in (t.id('b-pessoa'), t.id('b-viagem'), t.id('b-roteiro'), t.id('b-reserva-na-viagem-da-ana'))
      and user_id = t.b() and dados = '{"anonimizado": true}'::jsonb and apagado $$);
-select t.confere('P4', 'o que ela montou na viagem de outro passa a ser do dono da viagem, com o mesmo conteúdo', $$
-  select count(*) = 2 from public.guiaxpert_dados d join t.antes o on o.loja = d.loja and o.id = d.id
-   where ((d.id = t.id('b-roteiro-na-viagem-da-ana') and d.user_id = t.a()) or (d.id = t.id('b-lugar-na-viagem-do-caio') and d.user_id = t.c()))
+select t.confere('P4', 'roteiro, lugar e favorito que ela pôs na viagem de outro passam a ser do dono da viagem, com o mesmo conteúdo', $$
+  select count(*) = 3 from public.guiaxpert_dados d join t.antes o on o.loja = d.loja and o.id = d.id
+   where ((d.id in (t.id('b-roteiro-na-viagem-da-ana'), t.id('b-favorito-na-viagem-da-ana')) and d.user_id = t.a())
+       or (d.id = t.id('b-lugar-na-viagem-do-caio') and d.user_id = t.c()))
      and d.dados = o.dados and not d.apagado and d.recebido_em > o.recebido_em $$);
 select t.confere('P4', 'não pode: os dados que a dona já tinha continuam iguais', $$
   select md5(coalesce(string_agg(row_to_json(r)::text, E'\n' order by r.loja, r.id), '')) = (select v from t.memo where k = 'a-antes')
-    from public.guiaxpert_dados r where r.user_id = t.a() and r.id <> t.id('b-roteiro-na-viagem-da-ana') $$);
+    from public.guiaxpert_dados r where r.user_id = t.a()
+     and r.id not in (t.id('b-roteiro-na-viagem-da-ana'), t.id('b-favorito-na-viagem-da-ana')) $$);
+select t.confere('P4', 'nada é entregue a uma viagem que o dono já apagou: a linha fica dela e é anonimizada', $$
+  select count(*) = 1 from public.guiaxpert_dados
+   where id = t.id('b-lugar-em-viagem-apagada') and user_id = t.b() and dados = '{"anonimizado": true}'::jsonb and apagado $$);
+select t.confere('P4', 'não pode: empurrar linha para a viagem de quem nunca a convidou', $$
+  select count(*) = 1 from public.guiaxpert_dados
+   where id = t.id('b-lugar-em-viagem-alheia') and user_id = t.b() and dados = '{"anonimizado": true}'::jsonb and apagado $$);
 select t.confere('P4', 'não pode: convites de outras pessoas para outros e-mails continuam valendo', $$
   select count(*) = 2 from public.guiaxpert_convites
    where (id = t.id('c-convite-outro') and email = 'zeca@teste.example' and codigo_hash is not null and valido_ate > now())
       or (id = t.id('a-convite-link') and valido_ate > now()) $$);
 select t.confere('P4', 'não pode: sobrar a palavra marcada em linha da convidada', $$
   select count(*) = 0 from public.guiaxpert_dados where user_id = t.b() and dados::text like '%Segredo%' $$);
-select t.confere('P3', 'convidada que também era dona: o convidado dela fica só para ver, a chave da viagem sai, o convite dela vence', $$
+select t.confere('P3', 'convidada que também era dona: o convidado dela fica só para ver e o convite dela vence', $$
   select (select count(*) from public.guiaxpert_membros where dono = t.b() and user_id = t.c() and papel = 've') = 1
      and (select count(*) from public.guiaxpert_membros where dono = t.b()) = 1
-     and (select count(*) from public.guiaxpert_viagem_segredo where viagem_id = t.id('b-viagem')) = 0
      and (select count(*) from public.guiaxpert_convites where id = t.id('b-convite') and email is null and codigo_hash is null and valido_ate <= now()) = 1 $$);
 select t.confere('P5', 'o acesso da convidada ao guiaxpert vence', $$
   select count(*) = 1 from public.acessos_app where user_id = t.b() and app = 'guiaxpert' and valida_ate <= now() $$);
@@ -143,7 +150,7 @@ select t.confere('P1', 'a plataforma chamou o guiaxpert junto com os outros apps
   select v = 'aa-outro,guiaxpert' from t.memo where k = 'apps-a' $$);
 
 select t.confere('P2', 'toda linha da dona fica anonimizada e marcada como apagada', $$
-  select count(*) = 6 and bool_and(dados = '{"anonimizado": true}'::jsonb and apagado) from public.guiaxpert_dados where user_id = t.a() $$);
+  select count(*) = 7 and bool_and(dados = '{"anonimizado": true}'::jsonb and apagado) from public.guiaxpert_dados where user_id = t.a() $$);
 select t.confere('P2', 'versão maior, hora nova do servidor e hora nova do registro (os outros aparelhos recebem o apagamento)', $$
   select bool_and(d.versao > o.versao and d.recebido_em > o.recebido_em and d.atualizado_em > o.atualizado_em)
     from public.guiaxpert_dados d join t.antes o on o.loja = d.loja and o.id = d.id where d.user_id = t.a() $$);
@@ -157,21 +164,39 @@ select t.confere('P2', 'as linhas continuam no banco (nada é excluído)', $$
 
 select t.confere('P3', 'os convidados da dona ficam, mas só para ver', $$
   select count(*) = 1 and bool_and(user_id = t.d() and papel = 've') from public.guiaxpert_membros where dono = t.a() $$);
-select t.confere('P3', 'o convidado enxerga as linhas da viagem já apagadas (a viagem some do celular dele)', $$
+select t.confere('P3', 'o convidado enxerga a viagem, os roteiros, os lugares e os favoritos já apagados, de quem for (a viagem some do celular dele)', $$
   select t.como('authenticated', t.d(), 'davi@teste.example', $q$
-    select (count(*) = 6 and bool_and(apagado and dados = '{"anonimizado": true}'::jsonb))::text
+    select (count(*) = 9 and count(*) filter (where apagado and dados = '{"anonimizado": true}'::jsonb) = 8
+            and bool_and(loja = 'reservas' or (apagado and dados = '{"anonimizado": true}'::jsonb)))::text
       from public.guiaxpert_dados where viagem_id = t.id('a-viagem') $q$) = 'true' $$);
-select t.confere('P3', 'não pode: convidado regravar o conteúdo da viagem de quem foi anonimizado', $$
-  select t.como('authenticated', t.d(), 'davi@teste.example', $q$
+select t.confere('P3', 'o lugar que o convidado pôs na viagem da dona foi apagado com a viagem, com versão e hora novas', $$
+  select count(*) = 1 from public.guiaxpert_dados d join t.antes o on o.loja = d.loja and o.id = d.id
+   where d.id = t.id('d-lugar-na-viagem-da-ana') and d.user_id = t.d() and d.dados = '{"anonimizado": true}'::jsonb and d.apagado
+     and d.versao > o.versao and d.atualizado_em > o.atualizado_em and d.recebido_em > o.recebido_em $$);
+select t.confere('P3', 'não pode: sobrar texto de alguém nos roteiros, lugares e favoritos da viagem da dona', $$
+  select count(*) = 0 from public.guiaxpert_dados
+   where viagem_id = t.id('a-viagem') and loja <> 'reservas' and dados <> '{"anonimizado": true}'::jsonb $$);
+select t.confere('P3', 'não pode: apagar a reserva de outra pessoa; ela continua do convidado, igual', $$
+  select count(*) = 1 from public.guiaxpert_dados d join t.antes o on o.loja = d.loja and o.id = d.id
+   where d.id = t.id('d-reserva-na-viagem-da-ana') and d.user_id = t.d() and d.dados = o.dados and not d.apagado and d.versao = o.versao $$);
+select t.confere('P3', 'não pode: mexer no que o convidado tem fora da viagem da dona', $$
+  select count(*) = 1 from public.guiaxpert_dados where id = t.id('d-viagem') and user_id = t.d() and dados ->> 'nome' = 'Viagem do Davi' and not apagado $$);
+-- the attempt and the check are separate commands on purpose: a check in the same command as the write
+-- reads the database as it was before the write and can never fail
+insert into t.memo (k, v) values ('p3-regravar', t.como('authenticated', t.d(), 'davi@teste.example', $q$
     update public.guiaxpert_dados set dados = '{"dias": [{"titulo": "voltou"}]}'::jsonb, apagado = false
-     where loja = 'roteiros' and viagem_id = t.id('a-viagem') $q$) in ('ok', 'ERRO 42501')
-     and (select count(*) from public.guiaxpert_dados where viagem_id = t.id('a-viagem') and dados <> '{"anonimizado": true}'::jsonb) = 0 $$);
+     where loja = 'roteiros' and viagem_id = t.id('a-viagem') $q$));
+select t.confere('P3', 'não pode: convidado regravar o conteúdo da viagem de quem foi anonimizado', $$
+  select (select v in ('ok', 'ERRO 42501') from t.memo where k = 'p3-regravar')
+     and (select count(*) from public.guiaxpert_dados where viagem_id = t.id('a-viagem') and loja = 'roteiros'
+            and (dados <> '{"anonimizado": true}'::jsonb or not apagado)) = 0 $$);
 select t.confere('P3', 'não pode: convidado criar linha nova na viagem de quem foi anonimizado', $$
   select t.como('authenticated', t.d(), 'davi@teste.example', $q$
     insert into public.guiaxpert_dados (loja, id, viagem_id, dados, atualizado_em)
     values ('roteiros', t.id('d-tenta'), t.id('a-viagem'), '{"dias": []}', now()) $q$) = 'ERRO 42501' $$);
-select t.confere('P3', 'a chave das viagens da dona sai', $$
-  select count(*) = 0 from public.guiaxpert_viagem_segredo where viagem_id = t.id('a-viagem') $$);
+select t.confere('P3', 'a chave da viagem fica igual (a reserva do convidado continua abrindo em qualquer aparelho)', $$
+  select count(*) = 2 from public.guiaxpert_viagem_segredo
+   where (viagem_id = t.id('a-viagem') and segredo = 'chave-a') or (viagem_id = t.id('b-viagem') and segredo = 'chave-b') $$);
 select t.confere('P3', 'os convites da dona ficam sem e-mail, sem código e vencidos, e as linhas ficam', $$
   select count(*) = 2 and bool_and(email is null and codigo_hash is null and valido_ate <= now())
     from public.guiaxpert_convites where dono = t.a() $$);
@@ -208,6 +233,20 @@ select t.confere('P6', 'diagnósticos de voz ficam sem usuário, sem navegador e
 select t.confere('P6', 'não pode: apagar a linha; e a de outra conta fica igual', $$
   select (select count(*)::text from public.guiaxpert_diag_voz) = (select v from t.memo where k = 'voz-antes')
      and (select count(*) from public.guiaxpert_diag_voz where usuario = t.c() and ua = 'Navegador do Caio') = 1 $$);
+
+-- ============ P4, the other order: the owner is anonymized first, the guest afterwards (Ivo, then Julia)
+insert into t.memo (k, v) values ('retorno-i', t.como('postgres', null, null, $q$ select public.guiaxpert_anonimizar(t.i())::text $q$));
+select t.confere('P4', 'ordem inversa: o roteiro da convidada some com a viagem do dono e ela fica só para ver', $$
+  select (select count(*) from public.guiaxpert_dados where id = t.id('j-roteiro-na-viagem-do-ivo') and user_id = t.j()
+            and dados = '{"anonimizado": true}'::jsonb and apagado) = 1
+     and (select count(*) from public.guiaxpert_membros where viagem_id = t.id('i-viagem') and user_id = t.j() and papel = 've') = 1
+     and (select count(*) from public.guiaxpert_dados where id = t.id('j-pessoa') and dados ->> 'nome' = 'Julia Segredo') = 1 $$);
+insert into t.memo (k, v) values ('retorno-j', t.como('postgres', null, null, $q$ select public.guiaxpert_anonimizar(t.j())::text $q$));
+select t.confere('P4', 'ordem inversa: depois a convidada é anonimizada, sai da viagem e nada é entregue a um dono já anonimizado', $$
+  select (select (v::jsonb) ->> 'entregues' = '0' and (v::jsonb) ->> 'dados' = '1' from t.memo where k = 'retorno-j')
+     and (select count(*) from public.guiaxpert_dados where user_id = t.j() and dados = '{"anonimizado": true}'::jsonb and apagado) = 2
+     and (select count(*) from public.guiaxpert_dados where user_id = t.i() and dados = '{"anonimizado": true}'::jsonb and apagado) = 1
+     and (select count(*) from public.guiaxpert_membros where user_id = t.j()) = 0 $$);
 
 -- ============ P7 (second half): calling again changes nothing
 insert into t.memo (k, v) values ('p7-antes', t.impressao());

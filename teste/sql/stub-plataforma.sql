@@ -14,6 +14,9 @@ create schema extensions;
 create extension pgcrypto schema extensions;
 create schema auth;
 grant usage on schema auth, extensions, public to anon, authenticated, service_role;
+-- worst case on purpose: as in an old Supabase project, a new function is open to visitors and logged-in people
+-- unless the file that creates it takes that away. A file that forgets the revoke fails here.
+alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
