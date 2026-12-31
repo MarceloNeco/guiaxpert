@@ -1210,6 +1210,9 @@ body.sem-rolagem .tela { padding-bottom: 0; }
 /* AssistONE oficial (assistone.js do master): acima da barra de baixo; no mapa, acima do painel e do ⌖ */
 :root { --dgo-aone-sobe: var(--barra, 4.4rem); --dgo-aone-sobe-pc: var(--barra, 0px); }
 body.sem-rolagem { --dgo-aone-sobe: calc(var(--barra, 4.4rem) + 10.4rem); --dgo-aone-sobe-pc: calc(var(--barra, 0px) + 10.4rem); }
+/* balão aberto: desce o que der para o ✕ caber na tela (balão até 70vh + personagem 116px + folgas 24px) */
+@media (max-width: 820px) { #dgo-aone.dgo-falando { --dgo-aone-sobe: min(var(--barra, 4.4rem), calc(30vh - 140px)); } }
+@supports (height: 100dvh) { @media (max-width: 820px) { #dgo-aone.dgo-falando { --dgo-aone-sobe: min(var(--barra, 4.4rem), calc(100dvh - 70vh - 140px)); } } }
 .ast .ast-dica { margin: 0 0 .4rem; }
 .ast .ast-sug { margin: .45rem 0; }
 .ast .ast-card p { margin: .25rem 0 .45rem; }
