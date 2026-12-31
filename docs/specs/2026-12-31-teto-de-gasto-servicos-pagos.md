@@ -86,6 +86,8 @@ aqui não substitui o limite de gasto no painel do Google Cloud e de cada proved
 | F12 | `ia`, pedido com `app` inventado | pergunta | a conta vai para o serviço `ia` da pessoa | mandar o nome inventado para o banco |
 | F13 | `ia`, o banco devolve erro | pergunta | responde 502 `cota-erro`, sem o texto do erro do banco | chamar a IA; mostrar erro do banco |
 | A1 | no app, a busca do Google responde 429 | a pessoa toca em "Procurar no Google" | vê "Limite de buscas de hoje. Amanhã volta." (PT e EN) e o botão de voltar | ver "O OpenStreetMap não respondeu" |
+| A2 | no app, a busca do Google responde 503 "indisponivel" | a pessoa toca em "Procurar no Google" | vê "Não deu agora. Tente de novo." (PT e EN), e o botão do Google continua lá ao voltar | dizer que a busca não está ligada; esconder o botão |
+| A3 | na tela de chaves, o teste responde "limite" | o dono toca em "Testar" | vê "Limite de hoje atingido. Teste amanhã." (PT e EN) | dizer que o serviço recusou a chave |
 
 ## Decisões tomadas pelo construtor (o dono pode mudar)
 
@@ -113,3 +115,4 @@ aqui não substitui o limite de gasto no painel do Google Cloud e de cada proved
 ## Registro
 
 - 31/12/2026: ficha escrita. Banco no ar não tocado.
+- 31/12/2026: as quatro funções e as três funções de contagem do banco no ar foram comparadas com o repositório: iguais (em `lugares` muda só a forma de escrever uma faixa de acentos, sem efeito). Critérios A2 e A3 acrescentados antes dos testes.
