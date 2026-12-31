@@ -52,7 +52,7 @@ T.rodar({
     await explorar(p, BONITO); await p.waitForTimeout(2500); const o2 = await T.olharMapa(p), c = await centroDoMapa(p);
     o.conferir('M4-fora-da-area', o2.ruas === 0 && o2.imagensDaInternet > 0 && Math.abs(c.lat - BONITO.lat) < .01 && !p.erros.length, 'ponto em Bonito: não desenha Gramado nem muda de lugar: ' + JSON.stringify(o2));
     await internetVolta(o); const v = await T.esperar(6000, async function () { const x = await imagens(p); return x.prontas > 0 && x; }) || await imagens(p);
-    o.conferir('M4-fora-da-area-volta', v.prontas > 0, 'fora da área, a internet volta: ' + JSON.stringify(v));
+    o.conferir('M4-fora-da-area-volta', v.prontas > 0 && !p.erros.length, 'fora da área, a internet volta (e o mapa de antes já fechado não dá erro): ' + JSON.stringify(v) + ' ' + JSON.stringify(p.erros));
   },
   'M4-com-internet': async function (o) {
     const p = await preparar(o, true); await explorar(p, GRAMADO); await p.waitForTimeout(3000); const v = await T.olharMapa(p);

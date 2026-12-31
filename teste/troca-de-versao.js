@@ -42,11 +42,11 @@ async function reabrir(p) {
 const boa = function (r, v) { return r.abriu && r.versao === v && r.viagem && r.ruas && !r.erros.length; };
 
 /* a pessoa toca em "Procurar atualização" e a versão nova não chega */
-function avisar(quebra, nome) {
+function avisar(quebra, nome, swAntigo) {
   return async function (o) {
     const p = await comViagem(o); publicarB(o.srv);
     o.srv.trocar['/versoes.json'] = function (s) { return s.replace(/"versao": "[^"]+"/, '"versao": "9.9.9"'); };
-    o.srv.quebrar = quebra;
+    o.srv.quebrar = quebra; if (swAntigo) delete o.srv.trocar['/sw.js'];
     await p.evaluate(function () { window.__fica = true; window.__avisos = []; new MutationObserver(function () { window.__avisos.push(document.body.innerText.match(/Sinal fraco[^\n]*/)); }).observe(document.body, { childList: true, subtree: true, characterData: true }); GX.Nav.ir('config'); });
     await p.getByRole('button', { name: /Procurar atualização/ }).last().click(); await p.waitForTimeout(4000);
     const viu = await p.evaluate(function () { return window.__fica ? (window.__avisos.filter(Boolean)[0] || [''])[0] : 'a página recarregou à toa'; });
@@ -77,6 +77,7 @@ T.rodar({
   },
   'M5-aviso': avisar(function (u) { return u === '/js/offline.js'; }, 'uma peça não chegou'),
   'M5-aviso-sem-sw': avisar(function (u) { return u === '/sw.js'; }, 'nem o aviso da versão nova chegou'),
+  'M5-aviso-sw-antigo': avisar(function () { return false; }, 'o anúncio chegou antes do arquivo da versão nova', true),
   'M5-mesmo-numero': async function (o) {
     const p = await comViagem(o); publicarB(o.srv);
     o.srv.trocar['/sw.js'] = function (s) { return s + '\n/* mudou, com o mesmo número de versão */'; };
