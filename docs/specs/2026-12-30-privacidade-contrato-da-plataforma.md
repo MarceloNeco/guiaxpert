@@ -113,3 +113,7 @@ app (`js/`, `index.html`, `sw.js`) muda; a versão continua 1.6.20.
 - 30/12/2026: duas decisões entraram junto com o código (5 e a segunda parte da 2), pela delegação do dono.
 - 31/12/2026: revisão independente, uma rodada: 5 falhas provadas. A ficha foi corrigida primeiro (P3, P4, P12,
   decisões 7 e 8), depois os testes, depois o código. Banco no ar não tocado.
+- 31/12/2026: o dono disse "pode" e o arquivo foi aplicado no banco SolverONE Central (Postgres 17.6), sem erro, na
+  primeira tentativa. Conferido logo depois, só com contagens e estrutura: as 11 ligações recusam, a trava existe e está
+  validada, a função existe e só o serviço da plataforma pode chamar, o app está na lista (10 apps), e nada mais mudou
+  (mesmas 67 linhas, mesma soma de versões, mesmas regras de acesso, nenhuma linha anonimizada).
