@@ -42,6 +42,32 @@ automático que impeça de voltar**. E o mapa só ficava guardado se a pessoa to
 | M7 | viagem com mapa, dados móveis | o mapa é guardado sozinho | aparece uma linha discreta "Guardando o mapa (3,7 MB)"; se falhar, tenta de novo na próxima abertura |
 | M8 | qualquer cidade sem arquivo de mapa | abro o Mapa | tudo fica como hoje (mapa da internet) |
 
+### Segunda parte (31/12/2026): M4, M5 e M6 em detalhe
+
+O que a leitura do código achou antes de construir, com o que cada critério passa a exigir:
+
+- **M4.** O Explorar não diz ao mapa em que cidade está, por isso nunca usa o mapa guardado. Sem internet e sem saber onde a
+  pessoa está, abre no Brasil inteiro, cinza.
+  - Quando: sem internet. Então: se o ponto em que o Explorar abre está dentro de um mapa guardado, as ruas dele aparecem. Se o
+    app não sabe onde a pessoa está, abre no mapa guardado, com o nome da cidade no alto. Nenhum pedido novo de localização.
+  - **Não pode:** com internet, mudar qualquer coisa no Explorar (o mapa guardado acaba nos limites da cidade, o da internet não);
+    desenhar o mapa guardado quando o ponto está fora dele; deixar o mapa sem as imagens da internet depois que ela volta.
+- **M5.** Dois defeitos na troca de versão com sinal ruim. (a) Peça da versão nova que não chega é trocada pela da versão velha, e o
+  app passa a rodar com peças das duas. (b) A página vem sempre da rede, mesmo quando as outras peças ainda são da versão velha.
+  - Então: a versão nova só entra quando chegou inteira. Até lá a página e as peças são todas da versão que já funcionava, com mapa
+    e viagem, com e sem internet. Quando o sinal melhora, a nova entra.
+  - **Não pode:** apagar a versão que funciona; impedir a primeira visita de abrir com sinal ruim; travar para sempre numa versão velha;
+    ficar calado quando a pessoa tocou em "Procurar atualização" e a versão nova não chegou.
+- **M6.** O pedido ao celular já é feito ao abrir; falta o resultado na tela, dentro de "Ver o que está guardado".
+  - Então: se o celular aceitou, "Protegido: o celular não apaga sozinho."; se recusou, "Se faltar espaço, o celular pode apagar.".
+  - **Não pode:** dizer "protegido" quando o celular recusou; contar a recusa como coisa que falta guardar.
+
+Testes: `teste/mapa-explorar.js` (M4), `teste/troca-de-versao.js` (M5), `teste/guardado-permanente.js` (M6). Arquivos a mais nesta parte:
+`js/explorar.js`, `js/app.js` (o cartão "Ver o que está guardado" e o aviso da atualização que não chegou) e `sw.js`.
+
+**Fora desta parte, escrito para não se perder:** celular que se diz com internet mas não recebe nada (o Explorar continua esperando a rede);
+fora da área guardada, com internet, o mapa da viagem continua liso de perto (decisão 1 do estudo de 30/12, sem resposta do dono).
+
 **Sem teste automático:** se a frase do M2 é clara para quem está na rua. Só o dono julga. E o teste num iPhone de verdade.
 
 **Fora desta versão:** rota guardada, voz, mapa de cidades sem arquivo, mapa de estado inteiro.
