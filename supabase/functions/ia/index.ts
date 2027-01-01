@@ -1,6 +1,7 @@
 // SolverONE — proxy de IA: a chave fica aqui, a pessoa não cria chave nenhuma.
 // POST /functions/v1/ia  { provedor, modelo, sistema, mensagens:[{papel:'pessoa'|'ia', texto}], app, limite, web }
-// Responde { texto }. Chave GEMINI_API_KEY: cadastrada pelo app (cofre cifrado) ou nos Secrets (GEMINI_API_KEY ou GEMINI_KEY). Cota por pessoa: RPC ia_consumir (tabela ia_uso).
+// Responde { texto }. Chave GEMINI_API_KEY: cadastrada pelo app (cofre cifrado) ou nos Secrets (GEMINI_API_KEY ou GEMINI_KEY).
+// Cota: RPC ia_consumir, que confere os tetos por pessoa e de todos juntos (tabela guiaxpert_tetos, serviço "ia") e conta.
 // Só logado (verify_jwt). "web: true" liga a busca na web do Gemini (grounding com Google Search).
 // Nada da conversa é guardado; só a contagem de chamadas.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -58,20 +59,27 @@ Deno.serve(async (req: Request) => {
   if (!key) return json({ erro: "sem-chave" }, 503);
 
   let b: any; try { b = await req.json(); } catch { return json({ erro: "json" }, 400); }
-  const app = String(b.app || "solverone").slice(0, 40);
+  // a conta é por pessoa, num serviço só: o nome de app que vem no pedido não escolhe contador nem teto
+  const app = "guiaxpert";
   const msgs = Array.isArray(b.mensagens) ? b.mensagens.slice(-12) : [];
   if (!msgs.length) return json({ erro: "sem-pergunta" }, 400);
 
   // cota (com o token da pessoa, para auth.uid() valer dentro do RPC)
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
   const auth = req.headers.get("Authorization") || "";
-  const rc = await fetch(url + "/rest/v1/rpc/ia_consumir", {
-    method: "POST", headers: { apikey: anon || "", Authorization: auth, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_app: app, p_limite_dia: Number(Deno.env.get("IA_LIMITE_DIA") || 60), p_limite_mes: Number(Deno.env.get("IA_LIMITE_MES") || 900) }),
-  });
-  if (!rc.ok) return json({ erro: "cota-erro", detalhe: (await rc.text()).slice(0, 200) }, 502);
-  const cota = await rc.json();
-  if (!cota || !cota.ok) return json({ erro: cota?.motivo || "cota", restante_dia: cota?.restante_dia ?? 0, restante_mes: cota?.restante_mes ?? 0 }, 429);
+  // os tetos (por pessoa e de todos juntos) são os da tabela guiaxpert_tetos, serviço "ia"; sem resposta clara do banco, não gasta
+  let cota: any = null;
+  try {
+    const rc = await fetch(url + "/rest/v1/rpc/ia_consumir", {
+      method: "POST", headers: { apikey: anon || "", Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_app: app, p_limite_dia: 60, p_limite_mes: 900 }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!rc.ok) { console.log("ia: a conta da cota falhou", rc.status); return json({ erro: "cota-erro" }, 502); }
+    cota = await rc.json();
+  } catch (_) { return json({ erro: "cota-erro" }, 502); }
+  if (!cota || typeof cota !== "object" || typeof cota.ok !== "boolean") return json({ erro: "cota-erro" }, 502);
+  if (!cota.ok) return json({ erro: cota.motivo || "cota", restante_dia: cota.restante_dia ?? 0, restante_mes: cota.restante_mes ?? 0 }, cota.motivo === "sem-acesso" ? 403 : 429);
 
   // modelo: o configurado, senão o "mais recente" do Gemini Flash; se o Google aposentar um nome, tenta o próximo
   // (o Google aposentou 2.0 e 2.5 Flash em 2026; o "-latest" acompanha o mais novo, o lite é o reserva mais leve)
