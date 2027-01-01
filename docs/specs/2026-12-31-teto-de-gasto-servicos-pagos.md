@@ -150,4 +150,6 @@ Fora desta versão, a mais: o aviso do assistente no teto do mês ainda diz "Ama
 Conserto dos achados, conferido em 31/12/2026: banco 52 ok, 0 FALHOU, mais 15 linhas de prova; funções 73 ok, 0 FALHOU; tela
 22 PASSOU; versão 4 PASSOU; privacidade 89 ok; mapa 9 de 9. As 14 versões erradas do banco que o revisor montou são todas
 reprovadas pelos testes de agora, e as duas das funções também. Num celular que já tinha a 1.6.21, o aviso novo aparece com a
-1.6.22. **Banco no ar, funções no ar e app publicado: ainda não tocados; esperam o "pode" do dono.**
+1.6.22. **01/01/2027, com o "pode" do dono: banco aplicado (migração `guiaxpert_teto_de_gasto_2026_12_31`) e conferido igual ao arquivo; as
+quatro funções publicadas (ia 17, google-lugares 15, lugares 23, voo-status 13), iguais ao repositório, recusando quem não tem
+login. O app 1.6.22 não foi publicado: segue no ramo `claude/install-local-shortcut-option-lnks15`; a `main` continua na 1.6.21.**
