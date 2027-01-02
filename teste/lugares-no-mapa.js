@@ -81,6 +81,16 @@ T.rodar({
     const topo = await p.evaluate(function () { var s = document.querySelector('.no-painel summary'), c = s; while (c && !(/auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentElement; return Math.round(s.getBoundingClientRect().top - c.getBoundingClientRect().top); });
     o.conferir('L2a-ficha-do-comeco', topo >= 0, 'com a lista rolada, a ficha abre pelo nome: nome a ' + topo + ' px do alto');
     if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO + '-ficha.png' });
+    /* os 7, um por um: o texto só fala em endereço quando o botão de endereço existe */
+    const semEndereco = ['sabor-de-casa', 'bustour-onibus-turistico-alternativa-ao-carro'], ruins = [];
+    for (const l of ler().lugares.filter(function (x) { return TABELA.semPonto.indexOf(x.id) > -1; })) {
+      await p.locator('.no-painel').locator('xpath=..').getByRole('button', { name: /Lista/ }).first().click(); await p.waitForTimeout(250);
+      await p.locator('.linha-lugar').filter({ has: p.getByText(l.nome, { exact: true }) }).first().click(); await p.waitForTimeout(250);
+      const r = await p.evaluate(function () { var c = document.querySelector('.no-painel .sem-ponto'); return { nome: document.querySelector('.no-painel .nome').textContent, texto: c ? c.querySelector('.pequeno').textContent : '', botoes: c ? [].map.call(c.querySelectorAll('button'), function (b) { return b.textContent; }).join('|') : '' }; });
+      const temEnd = semEndereco.indexOf(l.id) < 0;
+      if (r.nome !== l.nome || /endereço/.test(r.texto) !== temEnd || /Achar pelo endereço/.test(r.botoes) !== temEnd || !/Marcar eu mesmo no mapa/.test(r.botoes) || !/Estou aqui agora/.test(r.botoes)) ruins.push(l.id);
+    }
+    o.conferir('L2b-os-sete', !ruins.length, 'texto e botões combinam nos 7; errados: ' + (ruins.join(', ') || 'nenhum'));
   },
 
   /* celular que já tinha o guia antigo guardado e uma viagem pronta */

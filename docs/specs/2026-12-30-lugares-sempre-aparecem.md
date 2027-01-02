@@ -40,7 +40,8 @@ Carregar o Brasil inteiro no banco fica para depois, com um "pode" seu só para 
 | Nº | Dado | Quando | Então |
 | --- | --- | --- | --- |
 | L1 | o guia de Gramado e Canela | abro o Mapa | todo lugar com ponto tem pino, no ponto da tabela; são 95 pinos de 102 lugares |
-| L2 | um lugar sem ponto confirmado | abro a lista | ele aparece marcado "sem ponto confirmado"; ao abrir, os três jeitos de pôr no mapa |
+| L2 | um lugar sem ponto confirmado | abro a lista | ele aparece marcado "sem ponto confirmado"; ao abrir, os jeitos de pôr no mapa |
+| L2b | um lugar sem ponto e sem endereço certo (Sabor de Casa, BusTour) | abro a ficha | só os dois jeitos que servem, "Marcar eu mesmo no mapa" e "Estou aqui agora", e o texto não fala em endereço (achado da revisão, 02/01/2027) |
 | L2a | a lista rolada para baixo | toco num lugar | a ficha abre pelo começo, com o nome à vista (antes abria no meio) |
 | L1a | o guia antes e depois | comparo | só mudam ponto e fonte dos 24 lugares e a data do guia |
 | L1b | as duas cópias do guia | comparo | são iguais |
