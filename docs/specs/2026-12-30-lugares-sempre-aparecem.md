@@ -1,6 +1,6 @@
 # Ficha 2 (proposta): os lugares sempre aparecem
 
-Situação: **aprovada pelo dono em 30/12/2026** ("eu vou aprovar e depois a gente ajusta"). **Parte A: tabela mostrada e aprovada em 02/01/2027** ("Pode corrigir os lugares no mapa"). Parte B não começou. Escrita em 30/12/2026, conta neco.
+Situação: **aprovada pelo dono em 30/12/2026** ("eu vou aprovar e depois a gente ajusta"). **Parte A: tabela mostrada e aprovada em 02/01/2027** ("Pode corrigir os lugares no mapa") e publicada no mesmo dia na 1.6.23. Parte B não começou. Escrita em 30/12/2026, conta neco.
 Pedido do dono (30/12): "A gente não conseguia achar nenhum ponto de interesse."
 
 ## O que foi medido antes (30/12, versão 1.6.20)

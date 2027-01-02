@@ -778,6 +778,7 @@ window.TEXTOS = (function () {
     buscaOfflineAlgum: ['Sem internet: estes são os lugares guardados do guia. Com sinal, dá para procurar mais na internet.', 'Offline: these are the guide’s saved places. With signal you can search more online.'],
     semPontoTitulo: ['Este lugar ainda não tem ponto no mapa', 'This place has no map pin yet'],
     semPontoTexto: ['Dá para pôr agora, sem IA: pelo endereço, marcando no mapa ou, se você estiver lá, com "Estou aqui".', 'You can add it now, no AI needed: by address, by marking the map or, if you’re there, with "I’m here".'],
+    semPontoTextoSemEndereco: ['Dá para pôr agora, sem IA: marcando no mapa ou, se você estiver lá, com "Estou aqui".', 'You can add it now, no AI needed: by marking the map or, if you’re there, with "I’m here".'],
     semPontoEndereco: ['Achar pelo endereço', 'Find by address'], semPontoAqui: ['Estou aqui agora', 'I’m here now'],
     semPontoConfira: ['Confira o ponto: {nome}', 'Check the pin: {nome}'], pontoGuardado: ['Ponto guardado: {nome}', 'Pin saved: {nome}'],
     pontoPeloEndereco: ['Ponto achado pelo endereço e conferido por você.', 'Pin found by address and checked by you.'], pontoMarcadoVoce: ['Ponto marcado por você.', 'Pin set by you.'],

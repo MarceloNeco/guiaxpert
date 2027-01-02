@@ -778,12 +778,12 @@
   }
   /* três jeitos, do mais fácil ao mais exato; todos terminam no mapa para a pessoa conferir e tocar em "É aqui" */
   function caixaSemPonto(l) {
-    var c = h('div', { class: 'sem-ponto' }, [h('b', { texto: '📍 ' + T('semPontoTitulo') }), h('span', { class: 'pequeno', texto: T('semPontoTexto') })]);
+    var endOk = l.endereco && !/n[aã]o confirmad|confirmar/i.test(l.endereco);
+    var c = h('div', { class: 'sem-ponto' }, [h('b', { texto: '📍 ' + T('semPontoTitulo') }), h('span', { class: 'pequeno', texto: T(endOk ? 'semPontoTexto' : 'semPontoTextoSemEndereco') })]);
     var conferir = function (centro, fonte) {
       Mapa.escolherPonto({ centro: centro, zoom: centro ? 17 : 14, cidade: estado.viagem && estado.viagem.destino, titulo: T('semPontoConfira', { nome: l.nome }) })
         .then(function (p) { if (p) guardarPontoLugar(l, p, fonte); });
     };
-    var endOk = l.endereco && !/n[aã]o confirmad|confirmar/i.test(l.endereco);
     var bts = h('div', { class: 'linha' });
     if (endOk) bts.appendChild(h('button', { class: 'bt sec', type: 'button', texto: '🔎 ' + T('semPontoEndereco'), onclick: function (e) {
       var b = e.currentTarget; if (!navigator.onLine) { avisar(T('semInternet')); return; }
