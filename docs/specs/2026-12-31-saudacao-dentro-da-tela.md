@@ -1,6 +1,6 @@
 # Ficha: a saudação do assistente cabe na tela
 
-31/12/2026 · achada nos testes do mapa · **construída no ramo, não publicada**
+31/12/2026 · achada nos testes do mapa · **no ar desde 01/01/2027, versão 1.6.22**
 
 **Hoje:** na primeira visita, no Explorar, o balão de boas-vindas sai pelo alto da tela. O título e o ✕ ficam fora, e o balão tapa a busca e o
 "＋ Novo". Dá para sair só pelo "Agora não", lá embaixo. A causa é do GuiaXpert: o `styles.css` sobe o assistente 10,4 rem nas telas de mapa.
