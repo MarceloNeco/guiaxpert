@@ -1,0 +1,320 @@
+{
+ "fonte": "tabela aprovada pelo dono em 02/01/2027; Overture Maps, places, 2026-12-16",
+ "dataAntes": "2026-11-20",
+ "resumoAntes": "6708237cc61c6f59c46327fc799846434131f47c7ea5bcc90bad567e3875ec78",
+ "pontos": [
+  {
+   "id": "famiglia-guimaraes",
+   "antes": {
+    "lat": null,
+    "lng": null
+   },
+   "depois": {
+    "lat": -29.38084,
+    "lng": -50.87009,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "osteria-di-lucca",
+   "antes": {
+    "lat": null,
+    "lng": null
+   },
+   "depois": {
+    "lat": -29.3653,
+    "lng": -50.85813,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "bus-bier-tour-brocker-turismo",
+   "antes": {
+    "lat": null,
+    "lng": null
+   },
+   "depois": {
+    "lat": -29.37948,
+    "lng": -50.87248,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "florybal-casa-de-chocolate-canela",
+   "antes": {
+    "lat": null,
+    "lng": null
+   },
+   "depois": {
+    "lat": -29.3613,
+    "lng": -50.8276,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "parque-knorr-aldeia-do-papai-noel",
+   "antes": {
+    "lat": null,
+    "lng": null
+   },
+   "depois": {
+    "lat": -29.38165,
+    "lng": -50.87138,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "sabor-da-nonna",
+   "antes": {
+    "lat": null,
+    "lng": null
+   },
+   "depois": {
+    "lat": -29.38566,
+    "lng": -50.88142,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "hotel-fioreze-centro",
+   "antes": {
+    "lat": null,
+    "lng": null
+   },
+   "depois": {
+    "lat": -29.37796,
+    "lng": -50.87564,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "la-birra",
+   "antes": {
+    "lat": null,
+    "lng": null,
+    "geoFonte": null
+   },
+   "depois": {
+    "lat": -29.38014,
+    "lng": -50.87123,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "brulee-bistro",
+   "antes": {
+    "lat": null,
+    "lng": null,
+    "geoFonte": null
+   },
+   "depois": {
+    "lat": -29.37695,
+    "lng": -50.87476,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "cafe-sao-pedro",
+   "antes": {
+    "lat": null,
+    "lng": null,
+    "geoFonte": null
+   },
+   "depois": {
+    "lat": -29.37979,
+    "lng": -50.87429,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "garbo",
+   "antes": {
+    "lat": null,
+    "lng": null,
+    "geoFonte": null
+   },
+   "depois": {
+    "lat": -29.17537,
+    "lng": -51.42371,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "strapazzon",
+   "antes": {
+    "lat": null,
+    "lng": null,
+    "geoFonte": null
+   },
+   "depois": {
+    "lat": -29.17779,
+    "lng": -51.41994,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "vitacieri",
+   "antes": {
+    "lat": null,
+    "lng": null,
+    "geoFonte": null
+   },
+   "depois": {
+    "lat": -29.17734,
+    "lng": -51.40794,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "pe-da-cascata-explorer",
+   "antes": {
+    "lat": null,
+    "lng": null
+   },
+   "depois": {
+    "lat": -29.31778,
+    "lng": -50.85929,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "nonno-mio",
+   "antes": {
+    "lat": -29.37156,
+    "lng": -50.87704,
+    "geoFonte": "endereco"
+   },
+   "depois": {
+    "lat": -29.38382,
+    "lng": -50.87228,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "il-piacere",
+   "antes": {
+    "lat": -29.37156,
+    "lng": -50.87704,
+    "geoFonte": "endereco"
+   },
+   "depois": {
+    "lat": -29.38461,
+    "lng": -50.87292,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "le-chalet-de-la-fondue",
+   "antes": {
+    "lat": -29.38268,
+    "lng": -50.87839,
+    "geoFonte": "endereco"
+   },
+   "depois": {
+    "lat": -29.38078,
+    "lng": -50.87497,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "bela-vista-cafe-colonial",
+   "antes": {
+    "lat": -29.37843,
+    "lng": -50.86584,
+    "geoFonte": "endereco"
+   },
+   "depois": {
+    "lat": -29.37107,
+    "lng": -50.86274,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "torre-cafe-colonial",
+   "antes": {
+    "lat": -29.37843,
+    "lng": -50.86584,
+    "geoFonte": "endereco"
+   },
+   "depois": {
+    "lat": -29.37938,
+    "lng": -50.86945,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "chocolate-planalto",
+   "antes": {
+    "lat": -29.37156,
+    "lng": -50.87704,
+    "geoFonte": "endereco"
+   },
+   "depois": {
+    "lat": -29.37711,
+    "lng": -50.87469,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "florybal-loja-conceito",
+   "antes": {
+    "lat": -29.36654,
+    "lng": -50.88031,
+    "geoFonte": "endereco"
+   },
+   "depois": {
+    "lat": -29.37833,
+    "lng": -50.87417,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "parque-olivas-de-gramado",
+   "antes": {
+    "lat": -29.30385,
+    "lng": -50.93503,
+    "geoFonte": "nome"
+   },
+   "depois": {
+    "lat": -29.31217,
+    "lng": -50.93066,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "gramado-zoo",
+   "antes": {
+    "lat": -29.4165,
+    "lng": -50.87132,
+    "geoFonte": "endereco"
+   },
+   "depois": {
+    "lat": -29.4278,
+    "lng": -50.85505,
+    "geoFonte": "overture"
+   }
+  },
+  {
+   "id": "alpen-park-canela",
+   "antes": {
+    "lat": -29.36155,
+    "lng": -50.78546,
+    "geoFonte": "nome"
+   },
+   "depois": {
+    "lat": -29.36297,
+    "lng": -50.78723,
+    "geoFonte": "overture"
+   }
+  }
+ ],
+ "semPonto": [
+  "cantina-28",
+  "roda-gigante-roda-canela",
+  "sabor-de-casa",
+  "localiza-retirada-e-devolucao",
+  "bustour-onibus-turistico-alternativa-ao-carro",
+  "taberna-mf",
+  "le-grand-burger"
+ ]
+}

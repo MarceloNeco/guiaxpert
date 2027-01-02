@@ -19,7 +19,7 @@ Pedido do dono (30/12): "A gente não conseguia achar nenhum ponto de interesse.
 - **14 lugares ganham ponto** e **10 pinos errados, de 230 m a 2 km, vão para o lugar certo.** Lista e coordenadas:
   `teste/dados/pontos-gramado.json`, igual à tabela aprovada.
 - **7 lugares continuam sem ponto**, com o aviso "sem ponto confirmado" já na lista. Ao abrir, a caixa de sempre: "Achar pelo
-  endereço", "Marcar no mapa" e "Estou aqui agora". Nada é chutado. São: Cantina 28, Roda Gigante, Sabor de Casa, Localiza,
+  endereço", "Marcar eu mesmo no mapa" e "Estou aqui agora". Nada é chutado. São: Cantina 28, Roda Gigante, Sabor de Casa, Localiza,
   BusTour, Taberna MF e Le Grand Burger.
 - **O celular lê primeiro a cópia central** do guia (`solverone-dados/conteudo/guiaxpert/pacotes/`), não a que vem no app. A
   central era mais nova (20/11: 102 lugares, 21 sem ponto, Mundo Criamigos já com ponto); a do app parou em 12/11. As duas saem
