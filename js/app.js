@@ -26,7 +26,7 @@
       risco: function () { return null; }, avisos: function () { return []; }, linkCompleto: function () { return 'https://www.windy.com/'; } };
   }
   var Clima = window.Clima;
-  var VERSAO_APP = '1.6.22';
+  var VERSAO_APP = '1.6.23';
 
   /* ------------------------------------------------------------------
      1. UTILIDADES
@@ -761,12 +761,13 @@
     return out;
   }
   /* lugar do guia sem ponto no mapa: a pessoa acha pelo endereço, marca no mapa ou usa "estou aqui" (sem IA, sem o Claude).
-     O ponto fica guardado neste aparelho e vale para todas as viagens; se o guia ganhar o ponto oficial, o do guia vale. */
+     O ponto fica guardado neste aparelho e vale para todas as viagens. Se o guia ganhar o ponto oficial, o do guia vale;
+     ponto de base aberta (geoFonte 'overture') ninguém conferiu na rua: o da pessoa continua valendo. */
   var pontosMeus = null;
   function aplicarPontosMeus() {
     var pr = pontosMeus ? Promise.resolve(pontosMeus) : Banco.meta('pontos-lugares', {}).then(function (m) { pontosMeus = m || {}; return pontosMeus; });
     return pr.then(function (m) {
-      ((estado.pacote && estado.pacote.lugares) || []).forEach(function (l) { var p = m[l.id]; if (p && l.lat == null) { l.lat = p.lat; l.lng = p.lng; l._pontoMeu = p.fonte || 'meu'; } });
+      ((estado.pacote && estado.pacote.lugares) || []).forEach(function (l) { var p = m[l.id]; if (p && (l.lat == null || l.geoFonte === 'overture')) { l.lat = p.lat; l.lng = p.lng; l._pontoMeu = p.fonte || 'meu'; } });
     }).catch(function () {});
   }
   function guardarPontoLugar(l, p, fonte) {
@@ -3648,7 +3649,7 @@
             estado.pacote ? null : h('button', { class: 'bt leve', type: 'button', texto: '📖 ' + T('rota_oquetem'), onclick: function () { Nav.ir('oquetem'); } }),
             h('button', { class: 'bt leve', type: 'button', texto: '＋ ' + T('novoLugar'), onclick: janelaNovoLugar })
           ]),
-          h('p', { class: 'pequeno', texto: '© OpenStreetMap contributors (ODbL)' })
+          h('p', { class: 'pequeno', texto: '© OpenStreetMap contributors (ODbL) · Overture Maps' })
         ]);
       }
     });

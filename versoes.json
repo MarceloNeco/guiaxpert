@@ -2,6 +2,21 @@
   "app": "guiaxpert",
   "versoes": [
     {
+      "versao": "1.6.23",
+      "data": "2027-01-02",
+      "substitui": "1.6.22",
+      "itens": {
+        "pt": [
+          "Mais lugares de Gramado no mapa.",
+          "Correção de pinos fora do lugar."
+        ],
+        "en": [
+          "More Gramado places on the map.",
+          "Fixed pins in the wrong spot."
+        ]
+      }
+    },
+    {
       "versao": "1.6.22",
       "data": "2027-01-01",
       "substitui": "1.6.21",

@@ -11,7 +11,7 @@
   "lat": -29.3789,
   "lng": -50.8744
  },
- "atualizadoEm": "2026-11-12",
+ "atualizadoEm": "2027-01-02",
  "fonte": "Pesquisa GuiaXpert (blogs, guias e sites oficiais, out/2026)",
  "aviso": {
   "pt": "Horários e preços podem ter mudado. Itens com confiança baixa: confirme antes de ir.",
@@ -60,9 +60,9 @@
    "criancas": "Sem informação",
    "confianca": "baixa",
    "gratis": false,
-   "lat": -29.38268,
-   "lng": -50.87839,
-   "geoFonte": "endereco"
+   "lat": -29.38078,
+   "lng": -50.87497,
+   "geoFonte": "overture"
   },
   {
    "id": "gatzz-gramado-experience",
@@ -212,9 +212,9 @@
    "criancas": "Sem informação",
    "confianca": "baixa",
    "gratis": false,
-   "lat": -29.37156,
-   "lng": -50.87704,
-   "geoFonte": "endereco"
+   "lat": -29.38382,
+   "lng": -50.87228,
+   "geoFonte": "overture"
   },
   {
    "id": "famiglia-guimaraes",
@@ -231,8 +231,9 @@
    "criancas": "Sem informação",
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null
+   "lat": -29.38084,
+   "lng": -50.87009,
+   "geoFonte": "overture"
   },
   {
    "id": "il-piacere",
@@ -249,9 +250,9 @@
    "criancas": "Sem informação",
    "confianca": "baixa",
    "gratis": false,
-   "lat": -29.37156,
-   "lng": -50.87704,
-   "geoFonte": "endereco"
+   "lat": -29.38461,
+   "lng": -50.87292,
+   "geoFonte": "overture"
   },
   {
    "id": "cantina-28",
@@ -286,8 +287,9 @@
    "criancas": "Jantar tardio, pouco indicado",
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null
+   "lat": -29.3653,
+   "lng": -50.85813,
+   "geoFonte": "overture"
   },
   {
    "id": "el-cordero",
@@ -456,9 +458,9 @@
    "criancas": "Não mencionado",
    "confianca": "guia",
    "gratis": false,
-   "lat": -29.37843,
-   "lng": -50.86584,
-   "geoFonte": "endereco"
+   "lat": -29.37107,
+   "lng": -50.86274,
+   "geoFonte": "overture"
   },
   {
    "id": "cafe-coelho-colonial",
@@ -494,9 +496,9 @@
    "criancas": "Não mencionado",
    "confianca": "baixa",
    "gratis": false,
-   "lat": -29.37843,
-   "lng": -50.86584,
-   "geoFonte": "endereco"
+   "lat": -29.37938,
+   "lng": -50.86945,
+   "geoFonte": "overture"
   },
   {
    "id": "gramado-cafe-colonial",
@@ -608,8 +610,9 @@
    "criancas": "Pouco atrativo para crianças de 4 e 7 anos",
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null
+   "lat": -29.37948,
+   "lng": -50.87248,
+   "geoFonte": "overture"
   },
   {
    "id": "prawer-chocolates",
@@ -645,9 +648,9 @@
    "criancas": "Loja lúdica",
    "confianca": "baixa",
    "gratis": false,
-   "lat": -29.36654,
-   "lng": -50.88031,
-   "geoFonte": "endereco"
+   "lat": -29.37833,
+   "lng": -50.87417,
+   "geoFonte": "overture"
   },
   {
    "id": "florybal-casa-de-chocolate-canela",
@@ -664,8 +667,9 @@
    "criancas": "Tem atrações para crianças",
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null
+   "lat": -29.3613,
+   "lng": -50.8276,
+   "geoFonte": "overture"
   },
   {
    "id": "lugano-loja",
@@ -701,9 +705,9 @@
    "criancas": null,
    "confianca": "baixa",
    "gratis": false,
-   "lat": -29.37156,
-   "lng": -50.87704,
-   "geoFonte": "endereco"
+   "lat": -29.37711,
+   "lng": -50.87469,
+   "geoFonte": "overture"
   },
   {
    "id": "caracol-chocolates-reino-do-chocolate",
@@ -779,9 +783,9 @@
    "criancas": "Ótimo; cerca de 3h",
    "confianca": "guia",
    "gratis": false,
-   "lat": -29.4165,
-   "lng": -50.87132,
-   "geoFonte": "endereco",
+   "lat": -29.4278,
+   "lng": -50.85505,
+   "geoFonte": "overture",
    "tempo": "aberto"
   },
   {
@@ -790,17 +794,18 @@
    "categoria": "atracao",
    "subcategoria": null,
    "descricao": "Parque infantil com cerca de 50 atrações",
-   "endereco": "Endereço de visitação não confirmado (sede na Rua São Pedro, 663)",
-   "site": null,
+   "endereco": "Rua São Pedro, 663, Centro, Gramado (a ~500 m da Rua Coberta; sem estacionamento próprio)",
+   "site": "https://www.mundocriamigos.com.br/",
    "telefone": null,
    "horario": "Cerca de 10h–17h; dias divergem entre fontes",
    "reserva": "Online",
    "preco": "Adulto R$ 120 em promoção (2024)",
    "criancas": "Ótimo; cerca de 3h",
-   "confianca": "baixa",
+   "confianca": "oficial",
    "gratis": false,
-   "lat": null,
-   "lng": null
+   "lat": -29.37671,
+   "lng": -50.87742,
+   "geoFonte": "endereco"
   },
   {
    "id": "dreamland-museu-de-cera",
@@ -837,9 +842,9 @@
    "criancas": "Fraco para crianças",
    "confianca": "baixa",
    "gratis": false,
-   "lat": -29.30385,
-   "lng": -50.93503,
-   "geoFonte": "nome",
+   "lat": -29.31217,
+   "lng": -50.93066,
+   "geoFonte": "overture",
    "tempo": "aberto"
   },
   {
@@ -857,9 +862,9 @@
    "criancas": "Alpen Kids de 0,80 a 1,29 m; maioria dos brinquedos a partir de 1,30 m; arvorismo 1,50 m. 3 a 4 h.",
    "confianca": "oficial",
    "gratis": false,
-   "lat": -29.36155,
-   "lng": -50.78546,
-   "geoFonte": "nome",
+   "lat": -29.36297,
+   "lng": -50.78723,
+   "geoFonte": "overture",
    "tempo": "aberto",
    "chuva": "Funciona com chuva, mas algumas atrações param.",
    "compra": "https://www.alpenpark.com.br/",
@@ -995,8 +1000,8 @@
    "criancas": "Para todas as idades (site oficial). Aberto o ano todo",
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null,
+   "lat": -29.38165,
+   "lng": -50.87138,
    "fontes": [
     "https://www.papainoel.com",
     "https://guia.melhoresdestinos.com.br/aldeia-do-papai-noel-em-gramado.html",
@@ -1005,7 +1010,8 @@
    "apelidos": [
     "Parque Knorr",
     "Papai Noel"
-   ]
+   ],
+   "geoFonte": "overture"
   },
   {
    "id": "lago-negro",
@@ -1363,12 +1369,13 @@
    "criancas": "Criança paga pelo peso do prato ou o buffet inteiro. Não tem meia-entrada",
    "confianca": "oficial",
    "gratis": false,
-   "lat": null,
-   "lng": null,
+   "lat": -29.38566,
+   "lng": -50.88142,
    "fontes": [
     "https://restaurantesabordanonna.com.br",
     "https://wanderlog.com/place/details/3562781"
-   ]
+   ],
+   "geoFonte": "overture"
   },
   {
    "id": "sabor-de-casa",
@@ -1450,8 +1457,9 @@
    "criancas": null,
    "confianca": "oficial",
    "gratis": false,
-   "lat": null,
-   "lng": null
+   "lat": -29.37796,
+   "lng": -50.87564,
+   "geoFonte": "overture"
   },
   {
    "id": "aeroporto-salgado-filho-poa",
@@ -1596,9 +1604,9 @@
    "criancas": null,
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null,
-   "geoFonte": null,
+   "lat": -29.38014,
+   "lng": -50.87123,
+   "geoFonte": "overture",
    "cidade": "Gramado"
   },
   {
@@ -1656,9 +1664,9 @@
    "criancas": null,
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null,
-   "geoFonte": null,
+   "lat": -29.37695,
+   "lng": -50.87476,
+   "geoFonte": "overture",
    "cidade": "Gramado"
   },
   {
@@ -1696,9 +1704,9 @@
    "criancas": "Bom para crianças",
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null,
-   "geoFonte": null,
+   "lat": -29.37979,
+   "lng": -50.87429,
+   "geoFonte": "overture",
    "cidade": "Gramado"
   },
   {
@@ -1923,9 +1931,9 @@
    "criancas": null,
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null,
-   "geoFonte": null,
+   "lat": -29.17537,
+   "lng": -51.42371,
+   "geoFonte": "overture",
    "cidade": "Bento Gonçalves"
   },
   {
@@ -1943,9 +1951,9 @@
    "criancas": null,
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null,
-   "geoFonte": null,
+   "lat": -29.17779,
+   "lng": -51.41994,
+   "geoFonte": "overture",
    "cidade": "Bento Gonçalves"
   },
   {
@@ -1963,9 +1971,9 @@
    "criancas": "Bom para crianças",
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null,
-   "geoFonte": null,
+   "lat": -29.17734,
+   "lng": -51.40794,
+   "geoFonte": "overture",
    "cidade": "Bento Gonçalves"
   },
   {
@@ -2100,8 +2108,8 @@
    "criancas": "Sem idade mínima publicada. Bebê vai no colo. Precisa de calçado fechado. Não indicado para quem tem problema no coração ou na coluna",
    "confianca": "baixa",
    "gratis": false,
-   "lat": null,
-   "lng": null,
+   "lat": -29.31778,
+   "lng": -50.85929,
    "id": "pe-da-cascata-explorer",
    "fontes": [
     "https://www.melhoresdestinos.com.br/cascata-caracol.html",
@@ -2114,7 +2122,27 @@
     "balanço infinito",
     "trilha da cascata"
    ],
-   "tempo": "vista"
+   "tempo": "vista",
+   "geoFonte": "overture"
+  },
+  {
+   "id": "o-maquinista",
+   "nome": "O Maquinista",
+   "categoria": "comer",
+   "subcategoria": "restaurante",
+   "descricao": "Restaurante na antiga estação de trem de Canela (Estação Campos de Canella). Conhecido pelo filé à parmegiana servido na mesa (fica em Canela)",
+   "endereco": "Largo Benito Urbani, 77, Estação Campos de Canella, Centro, Canela",
+   "site": null,
+   "telefone": "(54) 98425-3886",
+   "horario": null,
+   "reserva": null,
+   "preco": "R$ 45–79 (Tripadvisor, 2026)",
+   "criancas": null,
+   "confianca": "baixa",
+   "gratis": false,
+   "lat": -29.3644,
+   "lng": -50.81374,
+   "geoFonte": "osm"
   }
  ],
  "roteiros": [

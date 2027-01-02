@@ -198,6 +198,9 @@ na Borges de Medeiros no OSM e na Rua São Pedro, 438 no guia). Lista: Famiglia 
 Florybal (Canela), Aldeia do Papai Noel, Roda Canela, Sabor da Nonna, Sabor de Casa, Hotel Fioreze Centro, Localiza, BusTour,
 Taberna MF, La Birra, Le Grand Burger, Brûlée Bistrô, Café São Pedro, Garbo, Strapazzon, Vitacieri, Pé da Cascata Explorer.
 Feito: Mundo Criamigos (Rua São Pedro, 663, pelo site oficial) e O Maquinista (Canela).
+**02/Jan/2027 (1.6.23):** 14 ganharam ponto e 10 pinos errados foram corrigidos (Overture Maps; ninguém conferiu na rua). Faltam 7: Cantina 28, Roda Canela,
+Sabor de Casa, Localiza, BusTour, Taberna MF e Le Grand Burger. Para olhar: Galeto Itália, El Cordero, Bella Gramado, Gram Bier, Trattoria Boniatto e
+Lugano (endereço do guia diferente do da base); Caracol Chocolates, Kongo, Maximilia e Gatzz (pinos empilhados).
 
 ## Roteiro automático sem IA (20/Nov/2026, versão 1.5.77) — feito
 Botão "Montar roteiro automático (sem IA)" em "Novo roteiro" e na viagem sem roteiro. js/montador.js: lugares do guia + Wikivoyage +

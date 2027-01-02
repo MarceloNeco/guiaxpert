@@ -208,7 +208,8 @@
         itens.slice(0, 200).forEach(function (l) {
           var lin = h('button', { class: 'linha-lugar', type: 'button', onclick: function () { abrirLugar(l); } }, [
             h('span', { class: 'bolinha', style: 'background:' + corDe(l) }),
-            h('span', { class: 'txt' }, [h('b', { texto: l.nome }), h('span', { class: 'pequeno', texto: [l.subcategoria ? GX.nomeSub(l.subcategoria) : T('cat_' + l.categoria), l._km != null ? Geo.formatarKm(l._km) : null, l.gratis ? T('gratis') : null].filter(Boolean).join(' · ') })]),
+            h('span', { class: 'txt' }, [h('b', { texto: l.nome }), h('span', { class: 'pequeno', texto: [l.subcategoria ? GX.nomeSub(l.subcategoria) : T('cat_' + l.categoria), l._km != null ? Geo.formatarKm(l._km) : null, l.gratis ? T('gratis') : null].filter(Boolean).join(' · ') }),
+              l.lat == null && !l._hotel ? h('span', { class: 'conferir', texto: T('semPontoLista') }) : null]),
             estado.favoritos['lugar:' + l.id] ? h('span', { class: 'estrela', texto: '★' }) : null
           ]);
           lista.appendChild(lin);
@@ -285,7 +286,7 @@
       }
       function abrirLugar(l) {
         escolhido = l; desenharMapa();
-        corpo.textContent = '';
+        corpo.textContent = ''; corpo.scrollTop = 0;
         var det = GX.cartaoLugar(l, GX.restricoesDoGrupo());
         det.open = true; det.classList.add('no-painel');
         corpo.appendChild(h('button', { class: 'lk', type: 'button', style: 'margin:.5rem 0 0 .25rem', texto: '‹ ' + T('lista'), onclick: function () { escolhido = null; desenharMapa(); mostrarLista(); estadoPainel('lista'); } }));

@@ -41,6 +41,7 @@ Carregar o Brasil inteiro no banco fica para depois, com um "pode" seu só para 
 | --- | --- | --- | --- |
 | L1 | o guia de Gramado e Canela | abro o Mapa | todo lugar com ponto tem pino, no ponto da tabela; são 95 pinos de 102 lugares |
 | L2 | um lugar sem ponto confirmado | abro a lista | ele aparece marcado "sem ponto confirmado"; ao abrir, os três jeitos de pôr no mapa |
+| L2a | a lista rolada para baixo | toco num lugar | a ficha abre pelo começo, com o nome à vista (antes abria no meio) |
 | L1a | o guia antes e depois | comparo | só mudam ponto e fonte dos 24 lugares e a data do guia |
 | L1b | as duas cópias do guia | comparo | são iguais |
 | L1c | uma viagem criada antes, com o guia antigo guardado | abro o app atualizado | os pinos já estão no lugar certo; sem internet depois, também |

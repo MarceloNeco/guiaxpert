@@ -13,7 +13,8 @@ const AVISO = 'sem ponto confirmado';
 function voltar(g) {
   TABELA.pontos.forEach(function (p) {
     const l = g.lugares.filter(function (x) { return x.id === p.id; })[0]; if (!l) return;
-    delete l.geoFonte; Object.assign(l, p.antes);
+    if (!('geoFonte' in p.antes)) delete l.geoFonte;   /* sem mexer na ordem dos campos */
+    Object.assign(l, p.antes);
   });
   g.atualizadoEm = TABELA.dataAntes; return g;
 }
@@ -72,10 +73,13 @@ T.rodar({
     o.conferir('L2-aviso-na-lista', linhas.length === 102 && marcados.join('|') === nomes.join('|'), linhas.length + ' linhas; com o aviso: ' + marcados.length + ' (esperado ' + nomes.length + ')');
     const rodape = await p.evaluate(function () { return document.querySelector('.lista-lugares').innerText; });
     o.conferir('L1e-credito', /© OpenStreetMap/.test(rodape) && /Overture Maps/.test(rodape), 'crédito no pé da lista: ' + rodape.slice(-90).replace(/\n/g, ' '));
-    if (process.env.FOTO) { await p.locator('.linha-lugar', { hasText: 'Cantina 28' }).scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.FOTO + '-lista.png' }); }
+    await p.locator('.linha-lugar', { hasText: 'Cantina 28' }).scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+    if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO + '-lista.png' });
     await p.locator('.linha-lugar', { hasText: 'Cantina 28' }).click(); await p.waitForTimeout(500);
     const caixa = await p.locator('.sem-ponto').first().innerText().catch(function () { return ''; });
     o.conferir('L2-como-por', /Achar pelo endereço/.test(caixa) && /Marcar eu mesmo no mapa/.test(caixa) && /Estou aqui agora/.test(caixa), 'ao abrir: ' + caixa.replace(/\n/g, ' | '));
+    const topo = await p.evaluate(function () { var s = document.querySelector('.no-painel summary'), c = s; while (c && !(/auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentElement; return Math.round(s.getBoundingClientRect().top - c.getBoundingClientRect().top); });
+    o.conferir('L2a-ficha-do-comeco', topo >= 0, 'com a lista rolada, a ficha abre pelo nome: nome a ' + topo + ' px do alto');
     if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO + '-ficha.png' });
   },
 

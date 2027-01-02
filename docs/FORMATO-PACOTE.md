@@ -22,7 +22,7 @@ código de reserva, telefone de pessoa).
     "descricao": "…", "endereco": "…", "site": "https://…", "telefone": "…",
     "horario": "…", "reserva": "…", "preco": "… (com a data da fonte)", "criancas": "…",
     "confianca": "oficial | guia | baixa", "gratis": false,
-    "lat": -29.38, "lng": -50.87, "geoFonte": "endereco | nome"
+    "lat": -29.38, "lng": -50.87, "geoFonte": "endereco | nome | osm | overture"
   } ],
   "roteiros": [ {
     "id": "natal-luz-classico", "nome": "Natal Luz clássico",

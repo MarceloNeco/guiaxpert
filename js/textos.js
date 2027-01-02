@@ -572,7 +572,7 @@ window.TEXTOS = (function () {
     resultadosDoGoogle: ['Resultados do Google', 'Google results'],
     eAqui: ['É aqui', 'It\'s here'], eEsse: ['É esse', 'That\'s it'], arrasteOMapa: ['Arraste o mapa até o pino ficar no lugar certo.', 'Drag the map until the pin is on the right spot.'],
     mapaDoLugar: ['Mapa do lugar', 'Place map'], confirmarLugar: ['Confira e salve', 'Check and save'],
-    ondeFica: ['Onde fica', 'Location'], semPontoNoMapa: ['Ainda sem ponto no mapa.', 'No map point yet.'],
+    ondeFica: ['Onde fica', 'Location'], semPontoLista: ['sem ponto confirmado', 'no confirmed pin'], semPontoNoMapa: ['Ainda sem ponto no mapa.', 'No map point yet.'],
     achandoEndereco: ['Achando o endereço no mapa…', 'Locating the address on the map…'], enderecoNaoAchado: ['Não achei esse endereço no mapa. Marque o ponto você mesmo.', 'Could not locate that address. Mark the point yourself.'],
     lugarCriado: ['Lugar guardado na viagem.', 'Place saved to the trip.'], fonteIA: ['Achado pelo guia com busca na internet', 'Found by the guide with web search'],
     precisaInternetPara: ['Sem internet agora. Dá para marcar no mapa; o resto fica para quando voltar o sinal.', 'No internet now. You can mark it on the map; the rest waits for signal.'], procurarLugar: ['Procurar lugar na internet', 'Search place online'], exProcurarLugar: ['Ex.: O Legítimo, Rua Luiz Góes', 'E.g.: Joe\'s Pizza, Main St'], adicionar: ['Acrescentar', 'Add'], faltaOque: ['Escreva o que vão fazer.', 'Write what you will do.'],

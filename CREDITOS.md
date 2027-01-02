@@ -11,6 +11,7 @@
 | PDF do roteiro: `jsPDF` 2.5.1 (James Hall, yWorks) e `html2canvas` 1.4.1 (Niklas von Hertzen) | npm | MIT (`vendor/pdf/LICENSE-*.txt`) | `vendor/pdf/`, carregados só quando a pessoa gera um PDF |
 | Leaflet 1.9.4 (mapa) | https://leafletjs.com | BSD-2-Clause | arquivo no repositório (`vendor/leaflet/`), carregado só quando o mapa abre |
 | Dados de mapa, lugares e endereços (Descobrir, mapa, coordenadas do pacote) | OpenStreetMap | ODbL 1.0 — "© OpenStreetMap contributors" | consultados na hora (Overpass, Nominatim, tiles) e coordenadas guardadas no pacote |
+| Ponto no mapa de 24 lugares do guia de Gramado e Canela (`geoFonte: overture`) | [Overture Maps Foundation](https://docs.overturemaps.org/attribution/), tema Places, versão 2026-12-16: dados de Meta, Microsoft, Foursquare e outros | [CDLA Permissive 2.0](https://cdla.dev/permissive-2-0/); parte do Foursquare em Apache 2.0 (© 2024 Foursquare Labs, Inc.) | só latitude e longitude, guardadas em `pacotes/gramado.json`; crédito no pé da lista do mapa |
 | Previsão do tempo (1ª opção) | Open-Meteo (https://open-meteo.com) | CC BY 4.0 (dados), uso não comercial grátis | consultada na hora; a tela cita a fonte |
 | Clima médio do mês no Assistente de feriadões | Open-Meteo, histórico (archive-api, ERA5) | CC BY 4.0 (dados) | média dos últimos 3 anos, todos os destinos numa consulta por ano; guardada 90 dias no aparelho; a tela cita a fonte |
 | Previsão do tempo (reserva) | MET Norway (https://api.met.no) | CC BY 4.0 / NLOD | só se a 1ª falhar; a tela cita a fonte |
